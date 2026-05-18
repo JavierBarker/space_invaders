@@ -4,10 +4,10 @@ ifeq ($(OS),Windows_NT)
     # Configuración para Windows
     CXX = clang++
     TARGET = space_invaders.exe
-    RM = rm -f
+    RM = del /f
 
     # Librerías Windows
-    LDFLAGS = -lraylib -lopengl32 -lgdi32 -lwinmm
+    LDFLAGS = -lraylib -lopengl32 -lgdi32 -lwinmm -static-libgcc -static-libstdc++
 
     # Flags de compilación Windows (agregado -mwindows para ocultar terminal)
     CXXFLAGS = -std=c++17 -Wall -I. -I./include -mwindows
@@ -38,6 +38,6 @@ $(TARGET): $(SOURCES)
 # Limpiar archivos compilados
 clean:
 	$(RM) $(TARGET)
-	$(RM) *.o
+	-del /f *.o
 
-.PHONY: all clean
+.PHONY: all cleanNo
