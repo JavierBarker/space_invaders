@@ -485,11 +485,8 @@ void GameSpaceInvaders(int& monedas)
                 es.obj.enemy.y = (int)es.currentY - (int)(G_ENEMY_H / 2);
 
                 // Colision directa enemigo vs jugador — hitbox reducida
+                // Solo muere si lo toca fisicamente, esquivarlo no mata
                 if (CheckCollisionRecs(HitRect(es.obj.enemy), HitRect(player.player)))
-                    mostrandoGameOver = true;
-
-                // Si el enemigo llega a la altura del jugador, game over
-                if (es.currentY + G_ENEMY_H / 2 >= player.player.y)
                     mostrandoGameOver = true;
             }
 
