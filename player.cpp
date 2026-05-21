@@ -3,6 +3,7 @@
 // ===============================
 
 #include "./headers/player.h"
+#include "./headers/assets.h"
 
 Player::Player()
 {
@@ -83,7 +84,16 @@ void Player::Draw(float time)
         ORANGE
     );
 
-    DrawRectangleRec(player, BLUE);
+    //DrawRectangleRec(player, BLUE);
+    DrawTexturePro(
+        texturaNave,
+        { 0, 0, (float)texturaNave.width, (float)texturaNave.height }, // Origen completo de la imagen
+        player,                                                       // Destino (Usa la posición y tamaño x, y, w, h del player)
+        { 0, 0 },                                                     // Sin desfase
+        0.0f,                                                         // Sin rotación
+        WHITE                                                         // Color natural sin tintes
+
+    );
 
     int cycle = (int)time % 23;
 

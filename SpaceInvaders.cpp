@@ -7,6 +7,7 @@
 #include "./headers/player.h"
 #include "./headers/enemy.h"
 #include "./headers/bullet.h"
+#include "./headers/assets.h"
 
 #include <vector>
 #include <string>
@@ -295,6 +296,7 @@ void GameSpaceInvaders(int& monedas)
 
     while (!WindowShouldClose() && !volverAlMenu)
     {
+        ActualizarMusica();
         screenWidth  = GetScreenWidth();
         screenHeight = GetScreenHeight();
 
@@ -535,6 +537,8 @@ void GameSpaceInvaders(int& monedas)
             {
                 if (CheckCollisionRecs(balasEnemigo[i].rect, HitRect(player.player)))
                 {
+                    PlaySound(sonidoGameOver);
+
                     mostrandoGameOver = true;
                     balasEnemigo.erase(balasEnemigo.begin() + i);
                     break;
