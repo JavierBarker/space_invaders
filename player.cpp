@@ -17,6 +17,9 @@ Player::Player()
     slowSpeed = 2.0f;
 
     slowMode = false;
+
+    // Vidas iniciales del jugador
+    vidas = 3;
 }
 
 void Player::Update(float time)
@@ -84,15 +87,15 @@ void Player::Draw(float time)
         ORANGE
     );
 
-    //DrawRectangleRec(player, BLUE);
+    // DrawRectangleRec(player, BLUE);
+
     DrawTexturePro(
         texturaNave,
-        { 0, 0, (float)texturaNave.width, (float)texturaNave.height }, // Origen completo de la imagen
-        player,                                                       // Destino (Usa la posición y tamaño x, y, w, h del player)
-        { 0, 0 },                                                     // Sin desfase
-        0.0f,                                                         // Sin rotación
-        WHITE                                                         // Color natural sin tintes
-
+        { 0, 0, (float)texturaNave.width, (float)texturaNave.height },
+        player,
+        { 0, 0 },
+        0.0f,
+        WHITE
     );
 
     int cycle = (int)time % 23;
@@ -154,4 +157,31 @@ void Player::Draw(float time)
             DARKGREEN
         );
     }
+
+    // Mostrar vidas del jugador
+    DrawText(
+        TextFormat("Vidas: %i", vidas),
+        10,
+        80,
+        30,
+        RED
+    );
+}
+
+// ===============================
+// Función para perder vidas
+// ===============================
+
+void Player::PerderVida()
+{
+    vidas--;
+}
+
+// ===============================
+// Verificar si el jugador murió
+// ===============================
+
+bool Player::EstaMuerto()
+{
+    return vidas <= 0;
 }
