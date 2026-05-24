@@ -2,7 +2,7 @@
 # Detectar sistema operativo
 ifeq ($(OS),Windows_NT)
     # Configuración para Windows
-    CXX = g++
+    CXX = clang++
     TARGET = space_invaders.exe
     RM = del /f
 
@@ -13,13 +13,13 @@ ifeq ($(OS),Windows_NT)
     CXXFLAGS = -std=c++17 -Wall -I. -I./include -mwindows
 
 else
-    # Configuracion para Linux/WSL
-    CXX = g++
+    # Configuración para macOS/Linux
+    CXX = clang++
     TARGET = space_invaders
     RM = rm -f
 
-    # Librerias Linux
-    LDFLAGS = -lraylib -lGL -lm -lpthread -ldl -lrt -lX11
+    # Frameworks macOS
+    LDFLAGS = -lraylib -framework OpenGL -framework Cocoa -framework IOKit -framework CoreVideo
 
     # Flags de compilación macOS
     CXXFLAGS = -std=c++17 -Wall -I. -I./include
@@ -40,4 +40,4 @@ clean:
 	$(RM) $(TARGET)
 	-del /f *.o
 
-.PHONY: all clean
+.PHONY: all cleanNo
