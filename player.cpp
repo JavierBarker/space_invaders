@@ -15,8 +15,10 @@ Player::Player()
 
     normalSpeed = 5.0f;
     slowSpeed = 2.0f;
+    superFastSpeed = 9.0f;
 
     slowMode = false;
+    superFastMode = false; 
 
     // Vidas iniciales del jugador
     vidas = 3;
@@ -24,38 +26,52 @@ Player::Player()
 
 void Player::Update(float time)
 {
-    int cycle = (int)time % 23;
+    //TIEMPOS DEL CICLO
+    const int slowTime =  8;
+    const int normalTime = 23;
+    const int totalCycle = 30;
 
-    if (cycle >= 15)
+    int cycle = (int)time % totalCycle;
+
+    slowMode = false;
+    superFastMode = false;
+
+    if (cycle < slowTime)
     {
-        slowMode = true;
+    slowMode = true;
     }
-    else
+
+    else if (cycle < normalTime)
     {
-        slowMode = false;
+        //velocidad normal
     }
+
+else
+{ 
+    superFastMode = true;
+}
 
     float currentSpeed;
 
-    if (slowMode)
-    {
-        currentSpeed = slowSpeed;
-    }
+    if (superFastMode)
+    currentSpeed = superFastSpeed;
+    else if (slowMode)
+    currentSpeed = slowSpeed;
     else
-    {
-        currentSpeed = normalSpeed;
-    }
+    currentSpeed = normalSpeed;
+
+    //movimiento izquierda
 
     if (IsKeyDown(KEY_A) || IsKeyDown(KEY_LEFT))
-    {
         player.x -= currentSpeed;
-    }
-
+    
+ 
+    //Movimiento derecha
     if (IsKeyDown(KEY_D) || IsKeyDown(KEY_RIGHT))
-    {
         player.x += currentSpeed;
-    }
+    
 
+    //limites
     int margenIzquierdo = 350;
     int margenDerecho = 350;
 
@@ -98,17 +114,27 @@ void Player::Draw(float time)
         WHITE
     );
 
-    int cycle = (int)time % 23;
+   // TIEMPOS DEL CICLO
+
+    const int slowTime = 8;
+    const int normalTime = 23;
+    const int totalCycle = 30;
+
+    int cycle = (int)time % totalCycle;
 
     int remaining;
 
-    if (slowMode)
+    if (cycle < slowTime)
     {
-        remaining = 23 - cycle;
+        remaining = slowTime - cycle;
+    }
+    else if (cycle >= slowTime && cycle < normalTime)
+    {
+        remaining = normalTime - cycle;
     }
     else
     {
-        remaining = 15 - cycle;
+        remaining = totalCycle - cycle;
     }
 
     int xTexto = GetScreenWidth() - 180;
@@ -139,7 +165,8 @@ void Player::Draw(float time)
             RED
         );
     }
-    else
+    
+    else if (cycle >= slowTime && cycle < normalTime)
     {
         DrawText(
             TextFormat("Normal: %d s", remaining),
@@ -155,6 +182,25 @@ void Player::Draw(float time)
             40,
             30,
             DARKGREEN
+        );
+    }
+    else
+    {
+        DrawText(
+            TextFormat ("Super Rapido: %d s", remaining),
+            xTexto,
+            65,
+            20,
+            SKYBLUE
+
+        );
+
+        DrawText(
+            "SUPER RAPIDO",
+            10,
+            40,
+            30,
+            SKYBLUE
         );
     }
 

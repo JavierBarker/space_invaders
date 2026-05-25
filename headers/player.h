@@ -14,8 +14,10 @@ public:
 
     float normalSpeed;
     float slowSpeed;
+    float superFastSpeed;
 
     bool slowMode;
+    bool superFastMode;
 
     //VIDAS JUGADOR
     int vidas;
