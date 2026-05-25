@@ -298,9 +298,9 @@ int main()
         // Solo entra si las credenciales fueron correctas
         // Y el usuario no cerró el programa con ESC.
         {
-            int monedas         = 100;  // Tokens del jugador al iniciar sesión
+            int tokens         = 100;  // Tokens del jugador al iniciar sesión
             bool enMenu         = true; // Controla el loop externo del menú
-            bool tokensAgotados = false;// true cuando monedas llega a 0
+            bool tokensAgotados = false;// true cuando tokens llega a 0
             bool salirAlLogin   = false;// true cuando elige "Salir al login"
 
             while (enMenu && !WindowShouldClose() && !salirAlLogin)
@@ -334,7 +334,7 @@ int main()
                         ToggleFullscreenWindow(ANCHO, ALTO);
                     // F11 también funciona en el menú.
 
-                    if (IsKeyPressed(KEY_ESCAPE))
+                    if (IsKeyPressed(KEY_ESCAPE) && !tokensAgotados)
                     // ESC en el menú vuelve al LOGIN (no cierra el programa).
                     {
                         salirAlLogin = true;
@@ -351,7 +351,7 @@ int main()
                         }
                     }
 
-                    if (monedas <= 0)
+                    if (tokens <= 0)
                     // Si se quedó sin tokens...
                     {
                         tokensAgotados     = true; // Bloquea la opción JUGAR
@@ -375,9 +375,9 @@ int main()
                     {
                         if (opcionSeleccionada == 0 && !tokensAgotados)
                         {
-                            if (monedas >= 15)
+                            if (tokens >= 15)
                             {
-                                monedas -= 15; // Descuenta el costo de la partida
+                                tokens -= 15; // Descuenta el costo de la partida
                                 enJuego  = true;// Sale del menú para ir al juego
                             }
                             else
@@ -450,8 +450,8 @@ int main()
                     // Contador de tokens (esquina superior derecha)
                     std::string textoMonedas = tokensAgotados
                         ? "TOKENS: 0/100 - GAME OVER"
-                        : "TOKENS: " + std::to_string(monedas) + "/100";
-                    // std::to_string convierte el int monedas a texto concatenable.
+                        : "TOKENS: " + std::to_string(tokens) + "/100";
+                    // std::to_string convierte el int tokens a texto concatenable.
 
                     int fontSizeMonedas = 25;
                     int anchoMonedas    = MeasureText(textoMonedas.c_str(), fontSizeMonedas);
@@ -465,7 +465,7 @@ int main()
 
                     DrawCircle(currentWidth - anchoMonedas - 35, 42, 8, COLOR_RETRO_AMARILLO);
                     DrawCircle(currentWidth - anchoMonedas - 35, 42, 4, GOLD);
-                    // Dos círculos concéntricos = ícono de moneda.
+                    // Dos círculos concéntricos = ícono de token.
                     // Radio 8 amarillo (exterior) + radio 4 dorado (interior).
 
                     std::string textoCosto = "COSTO: 15 TOKENS";
@@ -495,7 +495,7 @@ int main()
                         DrawText(thanksMsg, currentWidth/2 - anchoThanks/2, currentHeight/2 + 20, 20, YELLOW);
                     }
 
-                    if (monedas < 15 && monedas > 0 && !tokensAgotados)
+                    if (tokens < 15 && tokens > 0 && !tokensAgotados)
                     // Tiene tokens pero no suficientes para jugar (necesita 15).
                     {
                         const char *warnMsg = "!POCOS TOKENS! Gana partidas para recargar (necesitas 15 para jugar)";
@@ -518,13 +518,13 @@ int main()
 
                 if (enJuego)
                 {
-                    GameSpaceInvaders(monedas);
+                    GameSpaceInvaders(tokens);
                     // Llama al juego completo de SpaceInvaders.cpp.
-                    // Le pasa monedas por referencia para que el juego
+                    // Le pasa tokens por referencia para que el juego
                     // pueda modificarlo: sumar al ganar, restar al perder.
                     // El programa se "detiene" aquí hasta que el juego termine.
 
-                    if (monedas <= 0)
+                    if (tokens <= 0)
                     {
                         tokensAgotados = true;
                         float tiempoMensaje = 0;
@@ -542,14 +542,7 @@ int main()
                             const char *msg = "SE HAN AGOTADO LOS TOKENS";
                             int ancho = MeasureText(msg, 35);
                             DrawText(msg, w/2 - ancho/2, h/2 - 40, 35, RED);
-                            DrawText("Presiona ESC para volver al menu",
-                                     w/2 - MeasureText("Presiona ESC para volver al menu", 20)/2,
-                                     h/2 + 20, 20, YELLOW);
                             EndDrawing();
-
-                            if (IsKeyPressed(KEY_ESCAPE))
-                                break;
-                            // El jugador puede saltar los 3 segundos con ESC.
                         }
                     }
                 }

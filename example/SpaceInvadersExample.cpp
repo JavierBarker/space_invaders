@@ -11,7 +11,7 @@
 #include <vector>
 #include <string>
 
-void GameSpaceInvaders(int& monedas)
+void GameSpaceInvaders(int& tokens)
 {
     SetWindowTitle("SPACE INVADERS - GAME");
 
@@ -235,7 +235,7 @@ void GameSpaceInvaders(int& monedas)
             );
 
             DrawText(
-                TextFormat("MONEDAS: %d", monedas),
+                TextFormat("TOKENS: %d", tokens),
                 screenWidth - 180,
                 10,
                 20,
