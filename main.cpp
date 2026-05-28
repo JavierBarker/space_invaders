@@ -1,5 +1,6 @@
 #include "raylib.h"
 #include "./headers/SpaceInvaders.h"
+#include "./headers/assets.h"
 #include <string>
 #include <iostream>
 
@@ -8,12 +9,16 @@ int main()
 
     bool programaEjecutandose = true;
 
+    InitAudioDevice();
+
     while (programaEjecutandose)
     {
+
         InitWindow(0, 0, "SPACE INVADERS");
         SetTargetFPS(60);
         SetWindowState(FLAG_WINDOW_RESIZABLE);
         MaximizeWindow();
+        CargarAssets();
 
         std::string usuario = "";
         std::string contrasena = "";
@@ -131,6 +136,9 @@ int main()
         // Si el login fue exitoso y no se cerró el programa
         if (loginExitoso && programaEjecutandose)
         {
+            CargarAssets();
+            float opacidadFondo = 0.0f;
+
             int monedas = 2;
             bool enMenu = true;
             bool monedasAgotadas = false;
@@ -138,6 +146,7 @@ int main()
 
             while (enMenu && !WindowShouldClose() && !salirAlLogin)
             {
+                ActualizarMusica();
                 int opcionSeleccionada = 0;
                 bool enJuego = false;
                 bool mostrarMensajeError = false;
@@ -153,8 +162,15 @@ int main()
 
                 while (!WindowShouldClose() && !enJuego && !salirAlLogin)
                 {
-                    float deltaTime = GetFrameTime();
 
+                    ActualizarMusica();
+                    float deltaTime = GetFrameTime();
+                    int w = GetScreenWidth();
+                    int h = GetScreenHeight();
+                    if (opacidadFondo < 1.0f) {
+                        opacidadFondo += deltaTime * 1.5f;
+                        if (opacidadFondo > 1.0f) opacidadFondo = 1.0f; // Asegurar que no pase del límite
+                    }
                     // En el menú principal, ESC ahora vuelve al LOGIN (NO cierra el programa)
                     if (IsKeyPressed(KEY_ESCAPE))
                     {
@@ -210,6 +226,15 @@ int main()
 
                     BeginDrawing();
                     ClearBackground(BLACK);
+                    Color colorConFade = Fade(WHITE, opacidadFondo);
+                    DrawTexturePro(
+                        texturaFondo,
+                        { 0.0f, 0.0f, (float)texturaFondo.width, (float)texturaFondo.height },
+                        { 0.0f, 0.0f, (float)w, (float)h },
+                        { 0.0f, 0.0f },
+                        0.0f,
+                        colorConFade
+                    );
 
                     int currentWidth = GetScreenWidth();
                     int currentHeight = GetScreenHeight();
@@ -335,7 +360,42 @@ int main()
 
                 if (enJuego)
                 {
-                    //ENTRA AL JUEGO
+
+                    int w = GetScreenWidth();
+                    int h = GetScreenHeight();
+
+                    PlaySound(playsound);
+
+
+
+                    float tiempoIntro = 0.0f;
+                    while (!WindowShouldClose() && tiempoIntro < 3.0f)
+                    {
+                        tiempoIntro += GetFrameTime();
+                        ActualizarMusica();
+
+                        BeginDrawing();
+                        ClearBackground(BLACK);
+
+                        // Alerta Parpadeante Roja
+                        if ((int)(tiempoIntro * 4) % 2 == 0) {
+                            DrawText("!!! WARNING !!!", w/2 - MeasureText("!!! WARNING !!!", 40)/2, h/2 - 80, 40, RED);
+                        } else {
+                            DrawText("!!! WARNING !!!", w/2 - MeasureText("!!! WARNING !!!", 40)/2, h/2 - 80, 40, (Color){ 80, 0, 0, 255 });
+                        }
+
+                        DrawText("INTRUSOS DETECTADOS. PREPARANDO NAVE...", w/2 - MeasureText("INTRUSOS DETECTADOS. PREPARANDO NAVE...", 20)/2, h/2 - 10, 20, WHITE);
+
+                        // Barra de progreso interactiva
+                        float progresoBarra = (tiempoIntro / 3.0f) * 300.0f;
+                        DrawRectangle(w/2 - 150, h/2 + 40, 300, 15, DARKGRAY);
+                        DrawRectangle(w/2 - 150, h/2 + 40, (int)progresoBarra, 15, LIME);
+
+                        DrawText("PREPARE FOR BATTLE", w/2 - MeasureText("PREPARE FOR BATTLE", 25)/2, h/2 + 80, 25, COLOR_RETRO_AMARILLO);
+
+                        EndDrawing();
+                    }
+
                     GameSpaceInvaders(monedas);
 
                     if (monedas <= 0)
@@ -366,6 +426,7 @@ int main()
                 }
             }
 
+            LimpiarAssets();
             // Cerrar la ventana actual antes de volver a mostrar el login
             if (salirAlLogin)
             {
@@ -378,10 +439,11 @@ int main()
             break;
         }
     }
-
+    LimpiarAssets();
     // Asegurar que la ventana esté cerrada
     if (IsWindowReady())
         CloseWindow();
 
+    CloseAudioDevice();
     return 0;
 }
