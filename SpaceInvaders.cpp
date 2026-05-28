@@ -7,7 +7,6 @@
 #include "./headers/player.h"
 #include "./headers/enemy.h"
 #include "./headers/bullet.h"
-#include "./headers/assets.h"
 
 #include <vector>
 #include <string>
@@ -179,10 +178,8 @@ void GameSpaceInvaders(int& monedas)
 
     float velFormacion, probDisparo, velBalaEnemiga, frecDive, bajadaPorRebote;
     int   maxDivesSimultaneos;
-
     calcDificultad(nivel, velFormacion, probDisparo,
-                   velBalaEnemiga, frecDive,
-                   maxDivesSimultaneos, bajadaPorRebote);
+                   velBalaEnemiga, frecDive, maxDivesSimultaneos, bajadaPorRebote);
 
     Player player;
 
@@ -200,8 +197,7 @@ void GameSpaceInvaders(int& monedas)
     auto lanzarFila = [&](int fila)
     {
         calcDificultad(nivel, velFormacion, probDisparo,
-                       velBalaEnemiga, frecDive,
-                       maxDivesSimultaneos, bajadaPorRebote);
+                       velBalaEnemiga, frecDive, maxDivesSimultaneos, bajadaPorRebote);
 
         int filaLocal = fila % G_FILAS;
         int colsFila  = G_COLS_POR_FILA[filaLocal];
@@ -220,7 +216,6 @@ void GameSpaceInvaders(int& monedas)
             float ty = G_MARGEN_TOP + filaLocal * G_SEP_Y;
 
             EnemyState es(tx, ty, enemyType);
-
             es.gridRow      = filaLocal;
             es.gridCol      = col;
             es.baseTargetX  = tx;
@@ -231,12 +226,10 @@ void GameSpaceInvaders(int& monedas)
             float distAlCentro = fabsf(col - (colsFila - 1) / 2.0f);
             float maxDist      = (colsFila - 1) / 2.0f;
             float delayCol     = (maxDist - distAlCentro) * 0.09f;
-
             es.entradaDuracion = 1.1f;
             es.entradaCtrlY    = delayCol;
 
-            bool desdeIzq = (col < colsFila / 2);
-
+            bool desdeIzq    = (col < colsFila / 2);
             es.entradaStartX = desdeIzq
                              ? G_BORDE_IZQ - offscreen
                              : (float)screenWidth - G_BORDE_DER_OFFSET + offscreen;
@@ -267,10 +260,8 @@ void GameSpaceInvaders(int& monedas)
             for (int f = 0; f < G_FILAS; f++)
             {
                 lanzarFila(filaActual + f);
-
                 int colsFila = G_COLS_POR_FILA[f % G_FILAS];
                 int inicio   = (int)enemigos.size() - colsFila;
-
                 for (int c = inicio; c < (int)enemigos.size(); c++)
                     enemigos[c].entradaCtrlY += f * 0.7f;
             }
@@ -294,13 +285,12 @@ void GameSpaceInvaders(int& monedas)
                 es.enEntrada   = true;
                 es.entradaT    = 0;
 
-                int colsFila = G_COLS_POR_FILA[es.gridRow];
+                int  colsFila = G_COLS_POR_FILA[es.gridRow];
                 bool desdeIzq = (es.gridCol < colsFila / 2);
 
                 float ctrlRaw  = desdeIzq
                     ? limIzq + (float)screenWidth * 0.12f
                     : limDer - (float)screenWidth * 0.12f;
-
                 es.entradaCtrlX  = fmaxf(limIzq, fminf(limDer, ctrlRaw));
                 es.entradaCtrlY  = 0.0f;
                 es.entradaStartY = -50.0f;
@@ -329,10 +319,8 @@ void GameSpaceInvaders(int& monedas)
         if ((filaActual / G_FILAS) % 2 == 0)
         {
             nivel++;
-
             calcDificultad(nivel, velFormacion, probDisparo,
-                           velBalaEnemiga, frecDive,
-                           maxDivesSimultaneos, bajadaPorRebote);
+                           velBalaEnemiga, frecDive, maxDivesSimultaneos, bajadaPorRebote);
         }
 
         timerSiguFila = 999.0f;
@@ -345,8 +333,6 @@ void GameSpaceInvaders(int& monedas)
 
     while (!WindowShouldClose() && !volverAlMenu)
     {
-        ActualizarMusica();
-
         screenWidth  = GetScreenWidth();
         screenHeight = GetScreenHeight();
 
@@ -378,7 +364,6 @@ void GameSpaceInvaders(int& monedas)
         for (int i = (int)balasJugador.size() - 1; i >= 0; i--)
         {
             balasJugador[i].Update();
-
             if (balasJugador[i].bullet.y < -20)
                 balasJugador.erase(balasJugador.begin() + i);
         }
@@ -406,7 +391,7 @@ void GameSpaceInvaders(int& monedas)
                 else if (formIzq <= limIzq && formDirX < 0)
                 {
                     formOffsetX = limIzq - G_MARGEN_IZQ;
-                    formDirX    = 1.0f;
+                    formDirX    =  1.0f;
                     reboto      = true;
                 }
 
@@ -415,47 +400,33 @@ void GameSpaceInvaders(int& monedas)
             }
 
             timerDive += dt;
-
             divesActivos = 0;
-
             for (auto& es : enemigos)
-                if (es.enDive)
-                    divesActivos++;
+                if (es.enDive) divesActivos++;
 
-            bool puedeLanzar =
-                timerDive >= frecDive &&
-                divesActivos < maxDivesSimultaneos;
+            bool puedeLanzar = timerDive >= frecDive
+                            && divesActivos < maxDivesSimultaneos;
 
             if (puedeLanzar)
             {
                 std::vector<int> candidatos;
-
                 for (int i = 0; i < (int)enemigos.size(); i++)
                 {
-                    if (enemigos[i].vivo &&
+                    if (enemigos[i].vivo       &&
                         enemigos[i].enFormacion &&
                         !enemigos[i].enDive)
-                    {
                         candidatos.push_back(i);
-                    }
                 }
 
                 if (!candidatos.empty())
                 {
-                    int idx = candidatos[
-                        GetRandomValue(0, (int)candidatos.size() - 1)
-                    ];
-
+                    int idx = candidatos[GetRandomValue(0, (int)candidatos.size()-1)];
                     EnemyState& es = enemigos[idx];
-
                     es.enDive      = true;
                     es.enFormacion = false;
                     es.diveT       = 0;
-
                     es.diveDuracion = 2.2f - (nivel - 1) * 0.12f;
-
-                    if (es.diveDuracion < 1.0f)
-                        es.diveDuracion = 1.0f;
+                    if (es.diveDuracion < 1.0f) es.diveDuracion = 1.0f;
 
                     es.diveStartX = es.currentX;
                     es.diveStartY = es.currentY;
@@ -467,11 +438,8 @@ void GameSpaceInvaders(int& monedas)
                     es.diveCtrlX = midX + lado * diveOff;
                     es.diveCtrlY = midY - screenHeight * 0.07f;
 
-                    es.diveEndX =
-                        player.player.x + player.player.width / 2;
-
-                    es.diveEndY =
-                        (float)screenHeight + 60.0f;
+                    es.diveEndX = player.player.x + player.player.width / 2;
+                    es.diveEndY = (float)screenHeight + 60.0f;
 
                     timerDive = 0;
                 }
@@ -499,36 +467,28 @@ void GameSpaceInvaders(int& monedas)
                             es.entradaT    = 1.0f;
                             es.enEntrada   = false;
                             es.enFormacion = true;
-
-                            es.currentX = es.targetX + formOffsetX;
-                            es.currentY = es.targetY + formOffsetY;
+                            es.currentX    = es.targetX + formOffsetX;
+                            es.currentY    = es.targetY + formOffsetY;
                         }
                         else
                         {
-                            float ctrlY =
-                                (float)screenHeight * 0.18f;
-
-                            es.currentX =
-                                BezierX(es.entradaT,
-                                        es.entradaStartX,
-                                        es.entradaCtrlX,
-                                        es.targetX);
-
-                            es.currentY =
-                                BezierY(es.entradaT,
-                                        es.entradaStartY,
-                                        ctrlY,
-                                        es.targetY + formOffsetY);
+                            float ctrlY = (float)screenHeight * 0.18f;
+                            es.currentX = BezierX(es.entradaT,
+                                                  es.entradaStartX,
+                                                  es.entradaCtrlX,
+                                                  es.targetX);
+                            es.currentY = BezierY(es.entradaT,
+                                                  es.entradaStartY,
+                                                  ctrlY,
+                                                  es.targetY + formOffsetY);
                         }
                     }
                 }
                 else if (es.enFormacion)
                 {
-                    es.currentX = es.targetX + formOffsetX;
-                    es.currentY = es.targetY + formOffsetY;
-
-                    es.currentY +=
-                        sinf(time * 1.5f + es.gridCol * 0.4f) * 4.0f;
+                    es.currentX  = es.targetX + formOffsetX;
+                    es.currentY  = es.targetY + formOffsetY;
+                    es.currentY += sinf(time * 1.5f + es.gridCol * 0.4f) * 4.0f;
                 }
                 else if (es.enDive)
                 {
@@ -541,45 +501,31 @@ void GameSpaceInvaders(int& monedas)
                         es.enDive      = false;
                         es.enFormacion = false;
                         es.enEntrada   = true;
-
-                        es.entradaT = 0;
+                        es.entradaT    = 0;
                         es.entradaDuracion = 1.4f;
 
                         float limIzq2 = G_BORDE_IZQ;
-                        float limDer2 =
-                            (float)screenWidth - G_BORDE_DER_OFFSET;
-
-                        es.entradaStartX =
-                            (float)GetRandomValue((int)limIzq2,
-                                                  (int)limDer2);
-
+                        float limDer2 = (float)screenWidth - G_BORDE_DER_OFFSET;
+                        es.entradaStartX = (float)GetRandomValue((int)limIzq2, (int)limDer2);
                         es.entradaStartY = -60.0f;
-
-                        es.entradaCtrlX =
-                            fmaxf(limIzq2,
-                                  fminf(limDer2,
-                                        es.targetX + formOffsetX));
-
-                        es.entradaCtrlY = 0.0f;
+                        es.entradaCtrlX  = fmaxf(limIzq2, fminf(limDer2, es.targetX + formOffsetX));
+                        es.entradaCtrlY  = 0.0f;
                     }
                     else
                     {
-                        es.currentX =
-                            BezierX(es.diveT,
-                                    es.diveStartX,
-                                    es.diveCtrlX,
-                                    es.diveEndX);
-
-                        es.currentY =
-                            BezierY(es.diveT,
-                                    es.diveStartY,
-                                    es.diveCtrlY,
-                                    es.diveEndY);
+                        es.currentX = BezierX(es.diveT,
+                                              es.diveStartX,
+                                              es.diveCtrlX,
+                                              es.diveEndX);
+                        es.currentY = BezierY(es.diveT,
+                                              es.diveStartY,
+                                              es.diveCtrlY,
+                                              es.diveEndY);
                     }
                 }
 
-                es.obj.enemy.x =
-                    (int)es.currentX - (int)(G_ENEMY_W / 2);
+                es.obj.enemy.x = (int)es.currentX - (int)(G_ENEMY_W / 2);
+                es.obj.enemy.y = (int)es.currentY - (int)(G_ENEMY_H / 2);
 
                 if (CheckCollisionRecs(HitRect(es.obj.enemy, G_HIT_MARGEN),
                                        HitRect(player.player, G_HIT_MARGEN)))
@@ -589,13 +535,9 @@ void GameSpaceInvaders(int& monedas)
             for (auto& es : enemigos)
             {
                 if (!es.vivo) continue;
+                if (es.currentY < 0 || es.currentY > screenHeight) continue;
 
-                if (es.currentY < 0 ||
-                    es.currentY > screenHeight)
-                    continue;
-
-                if ((float)GetRandomValue(0, 10000) / 10000.0f
-                    < probDisparo)
+                if ((float)GetRandomValue(0, 10000) / 10000.0f < probDisparo)
                 {
                     float balaW = screenWidth  * 0.003f;
                     float balaH = screenHeight * 0.025f;
@@ -605,42 +547,15 @@ void GameSpaceInvaders(int& monedas)
                                   balaW, balaH };
                     eb.velY   = velBalaEnemiga * slowMult;
                     eb.activa = true;
-
                     balasEnemigo.push_back(eb);
                 }
             }
 
-            // Movimiento y colisiones balas enemigas
             for (int i = (int)balasEnemigo.size() - 1; i >= 0; i--)
             {
-                balasEnemigo[i].rect.y +=
-                    balasEnemigo[i].velY * dt;
-
+                balasEnemigo[i].rect.y += balasEnemigo[i].velY * dt;
                 if (balasEnemigo[i].rect.y > screenHeight + 20)
-                {
-                    balasEnemigo.erase(
-                        balasEnemigo.begin() + i
-                    );
-
-                    continue;
-                }
-
-                if (CheckCollisionRecs(
-                        balasEnemigo[i].rect,
-                        HitRect(player.player)))
-                {
-                    player.PerderVida();
-
-                    balasEnemigo.erase(
-                        balasEnemigo.begin() + i
-                    );
-
-                    if (player.EstaMuerto())
-                    {
-                        PlaySound(sonidoGameOver);
-                        mostrandoGameOver = true;
-                    }
-                }
+                    balasEnemigo.erase(balasEnemigo.begin() + i);
             }
 
             for (int b = (int)balasJugador.size() - 1; b >= 0; b--)
@@ -652,16 +567,9 @@ void GameSpaceInvaders(int& monedas)
                                           HitRect(es.obj.enemy, G_HIT_MARGEN)))
                     {
                         es.vivo = false;
-
-                        puntuacion +=
-                            (es.enDive) ? 160 : 100;
-
-                        balasJugador.erase(
-                            balasJugador.begin() + b
-                        );
-
+                        puntuacion += (es.enDive) ? 160 : 100;
+                        balasJugador.erase(balasJugador.begin() + b);
                         b--;
-
                         break;
                     }
                 }
@@ -679,33 +587,20 @@ void GameSpaceInvaders(int& monedas)
             }
 
             int vivosEnPantalla = 0;
-
             for (auto& es : enemigos)
-                if (es.vivo)
-                    vivosEnPantalla++;
+                if (es.vivo) vivosEnPantalla++;
 
-            if (vivosEnPantalla <=
-                G_COLS_POR_FILA[G_FILAS - 1])
-            {
+            if (vivosEnPantalla <= G_COLS_POR_FILA[G_FILAS - 1])
                 lanzarOleada();
-            }
         }
 
-        if (IsKeyPressed(KEY_G))
-            mostrandoGameOver = true;
+        if (IsKeyPressed(KEY_G)) mostrandoGameOver = true;
 
         BeginDrawing();
-
         ClearBackground(BLACK);
 
         for (int i = 0; i < 120; i++)
-        {
-            DrawPixel(
-                GetRandomValue(0, screenWidth),
-                GetRandomValue(0, screenHeight),
-                WHITE
-            );
-        }
+            DrawPixel(GetRandomValue(0, screenWidth), GetRandomValue(0, screenHeight), WHITE);
 
         if (!mostrandoGameOver)
         {
@@ -714,13 +609,8 @@ void GameSpaceInvaders(int& monedas)
             for (auto& es : enemigos)
             {
                 if (!es.vivo) continue;
-
-                es.obj.enemy.x =
-                    (int)es.currentX - (int)(G_ENEMY_W / 2);
-
-                es.obj.enemy.y =
-                    (int)es.currentY - (int)(G_ENEMY_H / 2);
-
+                es.obj.enemy.x = (int)es.currentX - (int)(G_ENEMY_W / 2);
+                es.obj.enemy.y = (int)es.currentY - (int)(G_ENEMY_H / 2);
                 es.obj.Draw();
             }
 
@@ -759,75 +649,7 @@ void GameSpaceInvaders(int& monedas)
             DrawText("PRESIONA [ENTER] PARA VOLVER",
                      screenWidth/2 - 250, screenHeight/2 + 60, 20, YELLOW);
 
-            // ===============================
-            // DIBUJAR VIDAS CON CORAZONES
-            // ===============================
-            for (int i = 0; i < player.vidas; i++)
-{
-    DrawHeart(
-        screenWidth - 180 + (i * 40),
-        45,
-        1.0f,
-        RED
-    );
-}
-
-        }
-        else
-        {
-            const char* msg = "GAME OVER";
-
-            int ancho =
-                MeasureText(msg, 50);
-
-            DrawText(
-                msg,
-                screenWidth/2 - ancho/2,
-                screenHeight/2 - 80,
-                50,
-                RED
-            );
-
-            std::string scoreText =
-                "PUNTUACION FINAL: " +
-                std::to_string(puntuacion);
-
-            int anchoScore =
-                MeasureText(scoreText.c_str(), 25);
-
-            DrawText(
-                scoreText.c_str(),
-                screenWidth/2 - anchoScore/2,
-                screenHeight/2 - 20,
-                25,
-                WHITE
-            );
-
-            std::string nivelText =
-                "NIVEL ALCANZADO: " +
-                std::to_string(nivel);
-
-            int anchoNivel =
-                MeasureText(nivelText.c_str(), 20);
-
-            DrawText(
-                nivelText.c_str(),
-                screenWidth/2 - anchoNivel/2,
-                screenHeight/2 + 20,
-                20,
-                SKYBLUE
-            );
-
-            DrawText(
-                "PRESIONA [ENTER] PARA VOLVER",
-                screenWidth/2 - 250,
-                screenHeight/2 + 60,
-                20,
-                YELLOW
-            );
-
-            if (IsKeyPressed(KEY_ENTER))
-                volverAlMenu = true;
+            if (IsKeyPressed(KEY_ENTER)) volverAlMenu = true;
         }
 
         EndDrawing();
