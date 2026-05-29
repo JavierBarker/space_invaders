@@ -1,6 +1,6 @@
 #ifndef SPACE_INVADERS_H
 #define SPACE_INVADERS_H
 
-void GameSpaceInvaders(int& monedas);
+void GameSpaceInvaders(int& tokens);
 
 #endif

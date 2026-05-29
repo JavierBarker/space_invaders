@@ -91,7 +91,7 @@ static Rectangle HitRect(Rectangle r, float margen)
     };
 }
 
-void GameSpaceInvaders(int& monedas)
+void GameSpaceInvaders(int& tokens)
 {
     SetWindowTitle("SPACE INVADERS - GAME");
 
@@ -746,7 +746,7 @@ void GameSpaceInvaders(int& monedas)
 
             DrawText(TextFormat("SCORE: %06d", puntuacion), 20, 10, 20, WHITE);
             DrawText(TextFormat("LEVEL: %d",   nivel),      20, 75, 20, SKYBLUE);
-            DrawText(TextFormat("MONEDAS: %d", monedas),
+            DrawText(TextFormat("TOKENS: %d", tokens),
                      screenWidth - 180, 10, 20, YELLOW);
 
         }

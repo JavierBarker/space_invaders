@@ -212,9 +212,9 @@ int main()
                 PlayMusicStream(musicaMenu);
             }
             float opacidadFondo = 0.0f;
-            int monedas = 2;
+            int tokens = 2;
             bool enMenu = true;
-            bool monedasAgotadas = false;
+            bool tokensAgotados = false;
             bool salirAlLogin = false;
 
             while (enMenu && !WindowShouldClose() && !salirAlLogin)
@@ -263,14 +263,14 @@ int main()
                         }
                     }
 
-                    // Si las monedas se agotaron, solo permitir seleccionar SALIR
-                    if (monedas <= 0)
+                    // Si los tokens se agotaron, solo permitir seleccionar SALIR
+                    if (tokens <= 0)
                     {
-                        monedasAgotadas = true;
+                        tokensAgotados = true;
                         opcionSeleccionada = 1;
                     }
 
-                    if (!monedasAgotadas)
+                    if (!tokensAgotados)
                     {
                         if (IsKeyPressed(KEY_UP) || IsKeyPressed(KEY_W))
                             opcionSeleccionada = (opcionSeleccionada - 1 + 2) % 2;
@@ -280,11 +280,11 @@ int main()
 
                     if (IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_SPACE))
                     {
-                        if (opcionSeleccionada == 0 && !monedasAgotadas)
+                        if (opcionSeleccionada == 0 && !tokensAgotados)
                         {
-                            if (monedas >= 1)
+                            if (tokens >= 1)
                             {
-                                monedas -= 1;
+                                tokens -= 1;
                                 enJuego = true;
                             }
                             else
@@ -324,7 +324,7 @@ int main()
                     DrawLine(currentWidth / 2 - 200, 150, currentWidth / 2 + 200, 150, COLOR_RETRO_AMARILLO);
 
                     const char *opciones[2];
-                    if (monedasAgotadas)
+                    if (tokensAgotados)
                     {
                         opciones[0] = "JUGAR (BLOQUEADO)";
                         opciones[1] = "SALIR AL LOGIN";
@@ -338,7 +338,7 @@ int main()
                     for (int i = 0; i < 2; i++)
                     {
                         Color colorOpcion;
-                        if (monedasAgotadas && i == 0)
+                        if (tokensAgotados && i == 0)
                         {
                             colorOpcion = DARKGRAY;
                         }
@@ -347,10 +347,10 @@ int main()
                             colorOpcion = (i == opcionSeleccionada) ? COLOR_RETRO_AMARILLO : GRAY;
                         }
 
-                        int sizeTexto = (i == opcionSeleccionada && !(monedasAgotadas && i == 0)) ? 35 : 30;
+                        int sizeTexto = (i == opcionSeleccionada && !(tokensAgotados && i == 0)) ? 35 : 30;
                         int anchoTexto = MeasureText(opciones[i], sizeTexto);
 
-                        if (i == opcionSeleccionada && !(monedasAgotadas && i == 0) && (int)(GetTime() * 5) % 2 == 0)
+                        if (i == opcionSeleccionada && !(tokensAgotados && i == 0) && (int)(GetTime() * 5) % 2 == 0)
                         {
                             DrawText(opciones[i], currentWidth / 2 - anchoTexto / 2, 250 + i * 70, sizeTexto, COLOR_RETRO_ROJO);
                         }
@@ -360,42 +360,42 @@ int main()
                         }
                     }
 
-                    std::string textoMonedas;
-                    if (monedasAgotadas)
+                    std::string textoTokens;
+                    if (tokensAgotados)
                     {
-                        textoMonedas = "MONEDAS: 0 - GAME OVER";
+                        textoTokens = "TOKENS: 0 - GAME OVER";
                     }
                     else
                     {
-                        textoMonedas = "MONEDAS: " + std::to_string(monedas);
+                        textoTokens = "TOKENS: " + std::to_string(tokens);
                     }
 
-                    int fontSizeMonedas = 25;
-                    int anchoMonedas = MeasureText(textoMonedas.c_str(), fontSizeMonedas);
-                    DrawRectangle(currentWidth - anchoMonedas - 25, 25, anchoMonedas + 15, 35, DARKGRAY);
-                    DrawRectangleLines(currentWidth - anchoMonedas - 25, 25, anchoMonedas + 15, 35, COLOR_RETRO_AMARILLO);
-                    DrawText(textoMonedas.c_str(), currentWidth - anchoMonedas - 20, 30, fontSizeMonedas, monedasAgotadas ? RED : COLOR_RETRO_VERDE);
+                    int fontSizeTokens = 25;
+                    int anchoTokens = MeasureText(textoTokens.c_str(), fontSizeTokens);
+                    DrawRectangle(currentWidth - anchoTokens - 25, 25, anchoTokens + 15, 35, DARKGRAY);
+                    DrawRectangleLines(currentWidth - anchoTokens - 25, 25, anchoTokens + 15, 35, COLOR_RETRO_AMARILLO);
+                    DrawText(textoTokens.c_str(), currentWidth - anchoTokens - 20, 30, fontSizeTokens, tokensAgotados ? RED : COLOR_RETRO_VERDE);
 
-                    DrawCircle(currentWidth - anchoMonedas - 35, 42, 8, COLOR_RETRO_AMARILLO);
-                    DrawCircle(currentWidth - anchoMonedas - 35, 42, 4, GOLD);
+                    DrawCircle(currentWidth - anchoTokens - 35, 42, 8, COLOR_RETRO_AMARILLO);
+                    DrawCircle(currentWidth - anchoTokens - 35, 42, 4, GOLD);
 
-                    std::string textoCosto = "COSTO: 1 MONEDAS";
+                    std::string textoCosto = "COSTO: 15 TOKENS";
                     int fontSizeCosto = 18;
-                    int anchoCosto = MeasureText(textoCosto.c_str(), fontSizeCosto);
-                    DrawText(textoCosto.c_str(), currentWidth - anchoCosto - 25, 70, fontSizeCosto, GRAY);
+                    int anchoTokensCosto = MeasureText(textoCosto.c_str(), fontSizeCosto);
+                    DrawText(textoCosto.c_str(), currentWidth - anchoTokensCosto - 25, 70, fontSizeCosto, GRAY);
 
                     if (mostrarMensajeError)
                     {
-                        const char *errorMsg = "!MONEDAS INSUFICIENTES!";
+                        const char *errorMsg = "!TOKENS INSUFICIENTES!";
                         int fontSizeError = 25;
                         int anchoError = MeasureText(errorMsg, fontSizeError);
                         DrawRectangle(currentWidth / 2 - anchoError / 2 - 10, currentHeight - 80, anchoError + 20, 40, RED);
                         DrawText(errorMsg, currentWidth / 2 - anchoError / 2, currentHeight - 70, fontSizeError, WHITE);
                     }
 
-                    if (monedasAgotadas)
+                    if (tokensAgotados)
                     {
-                        const char *gameOverMsg = "!!! GAME OVER - MONEDAS AGOTADAS !!!";
+                        const char *gameOverMsg = "!!! GAME OVER - TOKENS AGOTADOS !!!";
                         int fontSizeGO = 30;
                         int anchoGO = MeasureText(gameOverMsg, fontSizeGO);
                         DrawRectangle(currentWidth / 2 - anchoGO / 2 - 10, currentHeight / 2 - 50, anchoGO + 20, 50, RED);
@@ -407,16 +407,16 @@ int main()
                         DrawText(thanksMsg, currentWidth / 2 - anchoThanks / 2, currentHeight / 2 + 20, fontSizeThanks, YELLOW);
                     }
 
-                    if (monedas < 1 && monedas > 0 && !monedasAgotadas)
+                    if (tokens < 1 && tokens > 0 && !tokensAgotados)
                     {
-                        const char *warnMsg = "!POCAS MONEDAS! Gana partidas para recargar (necesitas 1 moneda para jugar)";
+                        const char *warnMsg = "!POCOS TOKENS! Gana partidas para recargar (necesitas 1 token para jugar)";
                         int fontSizeWarn = 15;
                         int anchoWarn = MeasureText(warnMsg, fontSizeWarn);
                         DrawText(warnMsg, currentWidth / 2 - anchoWarn / 2, currentHeight - 100, fontSizeWarn, ORANGE);
                     }
 
                     int fontSizeInst = 18;
-                    if (monedasAgotadas)
+                    if (tokensAgotados)
                     {
                         DrawText("PRESIONA [ENTER] para SALIR AL LOGIN",
                                  currentWidth / 2 - 250, currentHeight - 40, fontSizeInst, { 0, 0, 0, 180 });
@@ -472,13 +472,13 @@ int main()
                         EndDrawing();
                     }
 
-                    GameSpaceInvaders(monedas);
+                    GameSpaceInvaders(tokens);
                     StopMusicStream(musicaFondo);
 
-                    if (monedas <= 0)
+                    if (tokens <= 0)
                     {
-                        monedasAgotadas = true;
-                        // Mostrar mensaje de monedas agotadas
+                        tokensAgotados = true;
+                        // Mostrar mensaje de tokens agotados
                         float tiempoMensaje = 0;
                         while (!WindowShouldClose() && tiempoMensaje < 3.0f)
                         {
