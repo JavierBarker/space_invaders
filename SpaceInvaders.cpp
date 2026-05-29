@@ -8,6 +8,7 @@
 #include "./headers/enemy.h"
 #include "./headers/bullet.h"
 #include "./headers/assets.h"
+#include "./apis/ApiClient.h"
 
 #include <vector>
 #include <string>
@@ -91,7 +92,7 @@ static Rectangle HitRect(Rectangle r, float margen)
     };
 }
 
-void GameSpaceInvaders(int& tokens)
+void GameSpaceInvaders(int& tokens, ApiClient& apiClient, long long idPartida)
 {
     SetWindowTitle("SPACE INVADERS - GAME");
 
@@ -247,6 +248,15 @@ void GameSpaceInvaders(int& tokens)
         }
     };
 
+    auto reportarScoreActual = [&](int score, int nivel)
+    {
+        if (idPartida > 0)
+        {
+            std::string mensajeError = "";
+            apiClient.reportarScore(idPartida, score, nivel, mensajeError);
+        }
+    };
+
     auto lanzarOleada = [&]()
     {
         calcLayout(screenWidth, screenHeight,
@@ -320,6 +330,7 @@ void GameSpaceInvaders(int& tokens)
         if ((filaActual / G_FILAS) % 2 == 0)
         {
             nivel++;
+            reportarScoreActual(puntuacion, nivel);
             calcDificultad(nivel, velFormacion, probDisparo,
                            velBalaEnemiga, frecDive, maxDivesSimultaneos, bajadaPorRebote);
         }

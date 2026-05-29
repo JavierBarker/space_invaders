@@ -545,7 +545,7 @@ int main()
                         EndDrawing();
                     }
 
-                    GameSpaceInvaders(tokens);
+                    GameSpaceInvaders(tokens, apiClient, partidaApi.idPartida);
                     StopMusicStream(musicaFondo);
 
                     if (tokens <= 15 && tokens > 0)
