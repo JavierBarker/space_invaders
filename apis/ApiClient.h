@@ -77,7 +77,7 @@ public:
         PartidaApi& partida,
         std::string& mensajeError,
         const std::string& versionJuego = "1.0.0",
-        int costoTokens = 10
+        int costoTokens = 15
     );
     // Crea una partida en el servidor.
     // También descuenta los tokens indicados en costoTokens.

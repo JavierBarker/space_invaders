@@ -1,6 +1,8 @@
 #include "raylib.h"
 #include "./headers/SpaceInvaders.h"
 #include "./headers/assets.h"
+#include "./apis/ApiClient.h"
+#include "./apis/GameApiConfig.h"
 #include <string>
 #include <iostream>
 
@@ -10,6 +12,9 @@ int main()
     bool programaEjecutandose = true;
 
     InitAudioDevice();
+
+    ApiClient apiClient(GameApiConfig::BASE_URL, GameApiConfig::API_KEY, GameApiConfig::CODIGO_JUEGO);
+    UsuarioApi usuarioApi;
 
     while (programaEjecutandose) {
         InitWindow(0, 0, "SPACE INVADERS");
@@ -84,6 +89,7 @@ int main()
         bool mostrarError = false;
         float tiempoError = 0;
         bool salirDelLogin = false;
+        std::string mensajeErrorApi = "";
 
         while (!WindowShouldClose() && !loginExitoso && !salirDelLogin)
         {
@@ -142,7 +148,44 @@ int main()
 
             if (IsKeyPressed(KEY_ENTER))
             {
-                loginExitoso = true;
+                if (ingresandoUsuario)
+                {
+                    if (!usuario.empty())
+                    {
+                        ingresandoUsuario = false;
+                    }
+                    else
+                    {
+                        mostrarError = true;
+                        tiempoError = 0;
+                        mensajeErrorApi = "Ingrese usuario antes de continuar.";
+                    }
+                }
+                else
+                {
+                    if (!contrasena.empty())
+                    {
+                        if (apiClient.loginJugador(usuario, contrasena, usuarioApi, mensajeErrorApi))
+                        {
+                            loginExitoso = true;
+                            mostrarError = false;
+                        }
+                        else
+                        {
+                            mostrarError = true;
+                            tiempoError = 0;
+                            usuario = "";
+                            contrasena = "";
+                            ingresandoUsuario = true;
+                        }
+                    }
+                    else
+                    {
+                        mostrarError = true;
+                        tiempoError = 0;
+                        mensajeErrorApi = "Ingrese contraseña antes de continuar.";
+                    }
+                }
             }
 
             auto DrawTextShadow = [](const char* txt, int x, int y, int size, Color color) {
@@ -198,7 +241,9 @@ int main()
 
         if (mostrarError)
         {
-            DrawTextShadow("! CREDENCIALES INCORRECTAS !", currentWidth/2 - 170, 520, 20, RED);
+            const char* errorText = mensajeErrorApi.empty() ? "! CREDENCIALES INCORRECTAS !" : mensajeErrorApi.c_str();
+            int anchoError = MeasureText(errorText, 20);
+            DrawTextShadow(errorText, currentWidth/2 - anchoError/2, 520, 20, RED);
         }
 
 
@@ -212,7 +257,7 @@ int main()
                 PlayMusicStream(musicaMenu);
             }
             float opacidadFondo = 0.0f;
-            int tokens = 2;
+            int tokens = usuarioApi.saldoTokens;
             bool enMenu = true;
             bool tokensAgotados = false;
             bool salirAlLogin = false;
@@ -264,7 +309,7 @@ int main()
                     }
 
                     // Si los tokens se agotaron, solo permitir seleccionar SALIR
-                    if (tokens <= 0)
+                    if (tokens <= 15 )
                     {
                         tokensAgotados = true;
                         opcionSeleccionada = 1;
@@ -282,9 +327,9 @@ int main()
                     {
                         if (opcionSeleccionada == 0 && !tokensAgotados)
                         {
-                            if (tokens >= 1)
+                            if (tokens >= 15)
                             {
-                                tokens -= 1;
+                                tokens -= 15;
                                 enJuego = true;
                             }
                             else
@@ -379,6 +424,20 @@ int main()
                     DrawCircle(currentWidth - anchoTokens - 35, 42, 8, COLOR_RETRO_AMARILLO);
                     DrawCircle(currentWidth - anchoTokens - 35, 42, 4, GOLD);
 
+                    std::string textoUsuario = "USUARIO: " + usuarioApi.username;
+                    int fontSizeUsuario = 18;
+                    int anchoUsuario = MeasureText(textoUsuario.c_str(), fontSizeUsuario);
+                    DrawRectangle(25, 25, anchoUsuario + 15, 35, DARKGRAY);
+                    DrawRectangleLines(25, 25, anchoUsuario + 15, 35, COLOR_RETRO_AMARILLO);
+                    DrawText(textoUsuario.c_str(), 30, 30, fontSizeUsuario, COLOR_RETRO_VERDE);
+
+                    std::string textoCorreo = "CORREO: " + usuarioApi.correo;
+                    int fontSizeCorreo = 18;
+                    int anchoCorreo = MeasureText(textoCorreo.c_str(), fontSizeCorreo);
+                    DrawRectangle(25, 70, anchoCorreo + 15, 35, DARKGRAY);
+                    DrawRectangleLines(25, 70, anchoCorreo + 15, 35, COLOR_RETRO_AMARILLO);
+                    DrawText(textoCorreo.c_str(), 30, 75, fontSizeCorreo, COLOR_RETRO_VERDE);
+
                     std::string textoCosto = "COSTO: 15 TOKENS";
                     int fontSizeCosto = 18;
                     int anchoTokensCosto = MeasureText(textoCosto.c_str(), fontSizeCosto);
@@ -407,9 +466,9 @@ int main()
                         DrawText(thanksMsg, currentWidth / 2 - anchoThanks / 2, currentHeight / 2 + 20, fontSizeThanks, YELLOW);
                     }
 
-                    if (tokens < 1 && tokens > 0 && !tokensAgotados)
+                    if (tokens < 15 && tokens > 0 && !tokensAgotados)
                     {
-                        const char *warnMsg = "!POCOS TOKENS! Gana partidas para recargar (necesitas 1 token para jugar)";
+                        const char *warnMsg = "!POCOS TOKENS! Gana partidas para recargar (necesitas 15 tokens para jugar)";
                         int fontSizeWarn = 15;
                         int anchoWarn = MeasureText(warnMsg, fontSizeWarn);
                         DrawText(warnMsg, currentWidth / 2 - anchoWarn / 2, currentHeight - 100, fontSizeWarn, ORANGE);
@@ -475,7 +534,7 @@ int main()
                     GameSpaceInvaders(tokens);
                     StopMusicStream(musicaFondo);
 
-                    if (tokens <= 0)
+                    if (tokens <= 15 && tokens > 0)
                     {
                         tokensAgotados = true;
                         // Mostrar mensaje de tokens agotados
