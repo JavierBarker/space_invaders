@@ -274,7 +274,7 @@ void GameSpaceInvaders(int& tokens, ApiClient& apiClient, long long idPartida)
             int puntuacionLocal = puntuacion;
             int nivelLocal = nivel;
             int duracionSeg = (int)tiempoJuego;
-            int tokensGanados = nivel * 10; // 10 tokens por nivel alcanzado
+            int tokensGanados = puntuacion > 0 ? nivel * 10 :  0; // 10 tokens por nivel alcanzado
             std::thread([partidaIdLocal, puntuacionLocal, nivelLocal, duracionSeg, resultado, tokensGanados, &apiClient]() {
                 std::string mensajeError;
                 apiClient.finalizarPartida(partidaIdLocal, puntuacionLocal, nivelLocal, resultado, duracionSeg, tokensGanados, mensajeError);
@@ -594,7 +594,7 @@ void GameSpaceInvaders(int& tokens, ApiClient& apiClient, long long idPartida)
                     {
                         PlaySound(sonidoGameOver);
                         mostrandoGameOver = true;
-                        finalizarPartidaActual("LOSE");
+                        finalizarPartidaActual("WIN");
                     }
                     else
                     {
@@ -671,7 +671,7 @@ void GameSpaceInvaders(int& tokens, ApiClient& apiClient, long long idPartida)
                         {
                             PlaySound(sonidoGameOver);
                             mostrandoGameOver = true;
-                            finalizarPartidaActual("LOSE");
+                            finalizarPartidaActual("WIN");
                         }
                         else
                         {
@@ -700,7 +700,7 @@ void GameSpaceInvaders(int& tokens, ApiClient& apiClient, long long idPartida)
         {
             PlaySound(sonidoGameOver);
             mostrandoGameOver = true;
-            finalizarPartidaActual("LOSE");
+            finalizarPartidaActual("WIN");
         }
 
         BeginDrawing();

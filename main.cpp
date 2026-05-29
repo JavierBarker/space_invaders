@@ -593,6 +593,10 @@ int main()
                     GameSpaceInvaders(tokens, apiClient, partidaApi.idPartida);
                     StopMusicStream(musicaFondo);
 
+                    // Actualiza tokens locales y ranking después del game over
+                    usuarioApi.saldoTokens = tokens;
+                    apiClient.consultarRanking(ranking, mensajeErrorRanking);
+
                     if (tokens <= 15 && tokens > 0)
                     {
                         tokensAgotados = true;
