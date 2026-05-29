@@ -30,7 +30,6 @@ void CargarAssets() {
 
     texturaNave = LoadTexture("resources/nave.png");
     playsound = LoadSound("resources/playsound.wav");
-    texturaFondo = LoadTexture("resources/fondo.png");
     sonidoGameOver = LoadSound("resources/gameover.wav");
     texturaBordeDer = LoadTexture("resources/bordes_iz.jpg");
     texturaBordeIz = LoadTexture("resources/bordes_der.jpg");
