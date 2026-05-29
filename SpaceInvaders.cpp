@@ -796,7 +796,14 @@ void GameSpaceInvaders(int& tokens)
             DrawText(TextFormat("LEVEL: %d",   nivel),      20, 75, 20, SKYBLUE);
             DrawText(TextFormat("TOKENS: %d", tokens),
                      screenWidth - 180, 10, 20, YELLOW);
-
+                     
+            if (player.slowMode)
+            {
+                int warnW = MeasureText("!! MODO LENTO - PELIGRO !!", 22);
+                DrawText("!! MODO LENTO - PELIGRO !!",
+                         screenWidth / 2 - warnW / 2,
+                         screenHeight - 40, 22, RED);
+            }
         }
         else
         {
