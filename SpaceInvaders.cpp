@@ -7,6 +7,7 @@
 #include "./headers/player.h"
 #include "./headers/enemy.h"
 #include "./headers/bullet.h"
+#include "./headers/assets.h"
 
 #include <vector>
 #include <string>
@@ -90,7 +91,7 @@ static Rectangle HitRect(Rectangle r, float margen)
     };
 }
 
-void GameSpaceInvaders(int& monedas)
+void GameSpaceInvaders(int& tokens)
 {
     SetWindowTitle("SPACE INVADERS - GAME");
 
@@ -330,9 +331,14 @@ void GameSpaceInvaders(int& monedas)
 
     float timerDive    = 0.0f;
     int   divesActivos = 0;
+    bool  usarFondoAlternativo = false;
+    float fadeAlpha            = 1.0f;   // empieza en 1 → sin transición al inicio
+    bool  fondoAnteriorEsLvl   = false;
+    bool  enTransicion         = false;
 
     while (!WindowShouldClose() && !volverAlMenu)
     {
+        ActualizarMusica();
         screenWidth  = GetScreenWidth();
         screenHeight = GetScreenHeight();
 
@@ -345,6 +351,10 @@ void GameSpaceInvaders(int& monedas)
         float time = GetTime();
 
         player.Update(time);
+        float limJugIzq = G_BORDE_IZQ;
+        float limJugDer = (float)screenWidth - G_BORDE_DER_OFFSET - player.player.width;
+        if (player.player.x < limJugIzq) player.player.x = limJugIzq;
+        if (player.player.x > limJugDer) player.player.x = limJugDer;
 
         float slowMult = player.slowMode ? 2.0f : 1.0f;
 
@@ -445,8 +455,7 @@ void GameSpaceInvaders(int& monedas)
                 }
             }
 
-            for (auto& es : enemigos)
-            {
+            for (auto& es : enemigos) {
                 if (!es.vivo) continue;
 
                 if (es.enEntrada)
@@ -528,8 +537,11 @@ void GameSpaceInvaders(int& monedas)
                 es.obj.enemy.y = (int)es.currentY - (int)(G_ENEMY_H / 2);
 
                 if (CheckCollisionRecs(HitRect(es.obj.enemy, G_HIT_MARGEN),
-                                       HitRect(player.player, G_HIT_MARGEN)))
+                       HitRect(player.player, G_HIT_MARGEN)))
+                {
+                    PlaySound(sonidoGameOver);
                     mostrandoGameOver = true;
+                }
             }
 
             for (auto& es : enemigos)
@@ -580,6 +592,7 @@ void GameSpaceInvaders(int& monedas)
                 if (CheckCollisionRecs(balasEnemigo[i].rect,
                                        HitRect(player.player, G_HIT_MARGEN)))
                 {
+                    PlaySound(sonidoGameOver);
                     mostrandoGameOver = true;
                     balasEnemigo.erase(balasEnemigo.begin() + i);
                     break;
@@ -599,6 +612,96 @@ void GameSpaceInvaders(int& monedas)
         BeginDrawing();
         ClearBackground(BLACK);
 
+        float inicioCentroX = G_BORDE_IZQ;
+        float anchoCentroJuego = (float)screenWidth - G_BORDE_IZQ - G_BORDE_DER_OFFSET;
+
+        bool fondoNuevoEsLvl = (nivel >=4  || usarFondoAlternativo);
+
+        // Detectar cambio de fondo → arrancar fade
+        if (fondoNuevoEsLvl != fondoAnteriorEsLvl)
+        {
+            fondoAnteriorEsLvl = fondoNuevoEsLvl;
+            fadeAlpha          = 0.0f;
+            enTransicion       = true;
+        }
+
+        // Avanzar el fade
+        if (enTransicion)
+        {
+            fadeAlpha += dt * (1.0f / 1.2f);   // 1.2 segundos de duración
+            if (fadeAlpha >= 1.0f)
+            {
+                fadeAlpha    = 1.0f;
+                enTransicion = false;
+            }
+        }
+
+        Texture2D texturaActual;
+
+        if (nivel >= 2)
+        {
+            texturaActual = texturaFondoLvl;
+        }
+        else
+        {
+            texturaActual = texturaFondoJuego;
+        }
+
+        Texture2D texturaVieja = fondoNuevoEsLvl ? texturaFondoJuego : texturaFondoLvl;
+        Texture2D texturaNueva = fondoNuevoEsLvl ? texturaFondoLvl   : texturaFondoJuego;
+
+        Rectangle destRect = { inicioCentroX, 0.0f, anchoCentroJuego, (float)screenHeight };
+
+        // Fondo "de salida" — siempre opaco abajo
+        DrawTexturePro(
+            texturaVieja,
+            { 0.0f, 0.0f, (float)texturaVieja.width, (float)texturaVieja.height },
+            destRect,
+            { 0.0f, 0.0f }, 0.0f, WHITE
+        );
+
+        unsigned char alpha = (unsigned char)(fadeAlpha * 255.0f);
+        DrawTexturePro(
+            texturaNueva,
+            { 0.0f, 0.0f, (float)texturaNueva.width, (float)texturaNueva.height },
+            destRect,
+            { 0.0f, 0.0f }, 0.0f, { 255, 255, 255, alpha }
+        );
+
+        float grosorMuro = 8.0f;
+        Color magentaArcade = {255, 0, 180, 255};
+
+        DrawLineEx(
+            { G_BORDE_IZQ, 0.0f},
+            { G_BORDE_DER_OFFSET, (float)screenWidth},
+            grosorMuro,
+            magentaArcade
+            );
+        float limiteDerechoX = (float)screenWidth - G_BORDE_DER_OFFSET;
+        DrawLineEx(
+            { limiteDerechoX, 0.0f },
+            { limiteDerechoX, (float)screenHeight },
+            grosorMuro,
+            magentaArcade
+        );
+        DrawTexturePro(
+            texturaBordeDer,
+            { 0.0f, 0.0f, (float)texturaBordeDer.width, (float)texturaBordeDer.height }, // Imagen completa
+            { limiteDerechoX, 0.0f, G_BORDE_DER_OFFSET, (float)screenHeight },           // Destino en pantalla
+            { 0.0f, 0.0f },
+            0.0f,
+            WHITE
+        );
+
+        DrawTexturePro(
+            texturaBordeIz,
+            { 0.0f, 0.0f, (float)texturaBordeIz.width, (float)texturaBordeIz.height },
+            { 0.0f, 0.0f, G_BORDE_IZQ, (float)screenHeight },
+            { 0.0f, 0.0f },
+            0.0f,
+            WHITE
+        );
+
         for (int i = 0; i < 120; i++)
             DrawPixel(GetRandomValue(0, screenWidth), GetRandomValue(0, screenHeight), WHITE);
 
@@ -615,20 +718,37 @@ void GameSpaceInvaders(int& monedas)
             }
 
             for (auto& b  : balasJugador) b.Draw();
-            for (auto& eb : balasEnemigo) DrawRectangleRec(eb.rect, RED);
+            for (auto& eb : balasEnemigo)
+            {
+                // Color cambia en nivel 4
+                Color colorBala  = (nivel >= 4) ? Color{ 50, 150, 255, 255 } : Color{ 220, 30, 30, 255 };
+                Color colorBrillo = (nivel >= 4) ? Color{ 180, 230, 255, 180 } : Color{ 255, 120, 120, 180 };
+
+                // Borde
+                DrawRectangle(
+                    eb.rect.x - 2, eb.rect.y - 2,
+                    eb.rect.width + 4, eb.rect.height + 4,
+                    { 0, 0, 0, 200 }
+                );
+                // Bala
+                DrawRectangle(
+                    eb.rect.x, eb.rect.y,
+                    eb.rect.width, eb.rect.height,
+                    colorBala
+                );
+                // Brillo
+                DrawRectangle(
+                    eb.rect.x + 1, eb.rect.y,
+                    eb.rect.width - 2, eb.rect.height / 3,
+                    colorBrillo
+                );
+            }
 
             DrawText(TextFormat("SCORE: %06d", puntuacion), 20, 10, 20, WHITE);
             DrawText(TextFormat("LEVEL: %d",   nivel),      20, 75, 20, SKYBLUE);
-            DrawText(TextFormat("MONEDAS: %d", monedas),
+            DrawText(TextFormat("TOKENS: %d", tokens),
                      screenWidth - 180, 10, 20, YELLOW);
 
-            if (player.slowMode)
-            {
-                int warnW = MeasureText("!! MODO LENTO - PELIGRO !!", 22);
-                DrawText("!! MODO LENTO - PELIGRO !!",
-                         screenWidth / 2 - warnW / 2,
-                         screenHeight - 40, 22, RED);
-            }
         }
         else
         {
@@ -653,7 +773,10 @@ void GameSpaceInvaders(int& monedas)
         }
 
         EndDrawing();
+
     }
+    StopMusicStream(musicaFondo);
+    PlayMusicStream(musicaMenu);
 
     SetWindowTitle("SPACE INVADERS - MENU CLASSIC");
 }

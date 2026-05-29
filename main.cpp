@@ -11,14 +11,71 @@ int main()
 
     InitAudioDevice();
 
-    while (programaEjecutandose)
-    {
-
+    while (programaEjecutandose) {
         InitWindow(0, 0, "SPACE INVADERS");
         SetTargetFPS(60);
         SetWindowState(FLAG_WINDOW_RESIZABLE);
         MaximizeWindow();
         CargarAssets();
+        PlayMusicStream(musicaMenu);
+
+        {
+            float  tiempoSplash  = 0.0f;
+            float  durFadeIn     = 1.2f;
+            float  durHold       = 1.5f;
+            float  durFadeOut    = 1.2f;
+            float  durTotal      = durFadeIn + durHold + durFadeOut;
+
+            while (!WindowShouldClose() && tiempoSplash < durTotal)
+            {
+                ActualizarMusica();
+                tiempoSplash += GetFrameTime();
+
+                int sw = GetScreenWidth();
+                int sh = GetScreenHeight();
+
+                float alphaLogo = 0.0f;
+                if (tiempoSplash < durFadeIn)
+                    alphaLogo = tiempoSplash / durFadeIn;
+                else if (tiempoSplash < durFadeIn + durHold)
+                    alphaLogo = 1.0f;
+                else
+                    alphaLogo = 1.0f - (tiempoSplash - durFadeIn - durHold) / durFadeOut;
+
+                float alphaFondo = 0.0f;
+                if (tiempoSplash > durFadeIn + durHold)
+                    alphaFondo = (tiempoSplash - durFadeIn - durHold) / durFadeOut;
+
+                alphaLogo  = alphaLogo  < 0.0f ? 0.0f : (alphaLogo  > 1.0f ? 1.0f : alphaLogo);
+                alphaFondo = alphaFondo < 0.0f ? 0.0f : (alphaFondo > 1.0f ? 1.0f : alphaFondo);
+
+                unsigned char aLogo  = (unsigned char)(alphaLogo  * 255.0f);
+                unsigned char aFondo = (unsigned char)(alphaFondo * 255.0f);
+
+                BeginDrawing();
+                ClearBackground(BLACK);
+
+                DrawTexturePro(
+                    texturaFondoLogin,
+                    { 0.0f, 0.0f, (float)texturaFondoLogin.width, (float)texturaFondoLogin.height },
+                    { 0.0f, 0.0f, (float)sw, (float)sh },
+                    { 0.0f, 0.0f }, 0.0f,
+                    { 255, 255, 255, aFondo }
+                );
+
+                int   fontSize1 = 72;
+                const char* titulo = "SPACE INVADERS";
+                int   anchoT = MeasureText(titulo, fontSize1);
+                DrawText(titulo, sw/2 - anchoT/2, sh/2 - 80, fontSize1, { 255, 220, 0, aLogo });
+
+                int   fontSize2 = 28;
+                const char* sub = "GALAGA EDITION";
+                int   anchoS = MeasureText(sub, fontSize2);
+                DrawText(sub, sw/2 - anchoS/2, sh/2 + 10, fontSize2, { 180, 180, 255, aLogo });
+
+                EndDrawing();
+            }
+        }
 
         std::string usuario = "";
         std::string contrasena = "";
@@ -30,6 +87,7 @@ int main()
 
         while (!WindowShouldClose() && !loginExitoso && !salirDelLogin)
         {
+            ActualizarMusica();
             float deltaTime = GetFrameTime();
 
             // SOLO desde el login se puede cerrar el programa con ESC
@@ -87,48 +145,62 @@ int main()
                 loginExitoso = true;
             }
 
-            BeginDrawing();
-            ClearBackground(BLACK);
+            auto DrawTextShadow = [](const char* txt, int x, int y, int size, Color color) {
+            DrawText(txt, x + 2, y + 2, size, { 0, 0, 0, 200 });
+            DrawText(txt, x,     y,     size, color);
+        };
 
-            int currentWidth = GetScreenWidth();
+        BeginDrawing();
+        ClearBackground(BLACK);
+        int screenWidth = GetScreenWidth();
+        int screenHeight = GetScreenHeight();
+        DrawTexturePro(
+            texturaFondoLogin,
+            { 0.0f, 0.0f, (float)texturaFondoLogin.width, (float)texturaFondoLogin.height },
+            { 0.0f, 0.0f, (float)screenWidth, (float)screenHeight },
+            { 0.0f, 0.0f }, 0.0f, WHITE
+        );
 
-            int fontSizeTitulo = 50;
-            int anchoTitulo = MeasureText("SPACE INVADERS", fontSizeTitulo);
-            DrawText("SPACE INVADERS", currentWidth/2 - anchoTitulo/2, 80, fontSizeTitulo, YELLOW);
+        int currentWidth = GetScreenWidth();
 
-            int fontSizeSub = 30;
-            int anchoSub = MeasureText("LOGIN SYSTEM", fontSizeSub);
-            DrawText("LOGIN SYSTEM", currentWidth/2 - anchoSub/2, 150, fontSizeSub, LIGHTGRAY);
+        int fontSizeTitulo = 50;
+        int anchoTitulo = MeasureText("SPACE INVADERS", fontSizeTitulo);
+        DrawTextShadow("SPACE INVADERS", currentWidth/2 - anchoTitulo/2, 80, fontSizeTitulo, YELLOW);
 
-            int marcoAncho = 500;
-            int marcoAlto = 180;
-            DrawRectangleLines(currentWidth/2 - marcoAncho/2, 220, marcoAncho, marcoAlto, YELLOW);
+        int fontSizeSub = 30;
+        int anchoSub = MeasureText("LOGIN SYSTEM", fontSizeSub);
+        DrawTextShadow("LOGIN SYSTEM", currentWidth/2 - anchoSub/2, 150, fontSizeSub, LIGHTGRAY);
 
-            DrawText("USUARIO:", currentWidth/2 - 220, 260, 25, WHITE);
-            DrawRectangle(currentWidth/2 - 100, 255, 300, 35, DARKGRAY);
-            DrawRectangleLines(currentWidth/2 - 100, 255, 300, 35, ingresandoUsuario ? YELLOW : GRAY);
-            DrawText(usuario.c_str(), currentWidth/2 - 90, 260, 25, WHITE);
-            if (ingresandoUsuario && ((int)(GetTime() * 2) % 2 == 0))
-                DrawText("_", currentWidth/2 - 90 + MeasureText(usuario.c_str(), 25), 260, 25, YELLOW);
+        int marcoAncho = 500;
+        int marcoAlto = 180;
+        DrawRectangleLines(currentWidth/2 - marcoAncho/2, 220, marcoAncho, marcoAlto, YELLOW);
 
-            DrawText("CONTRASENA:", currentWidth/2 - 220, 320, 25, WHITE);
-            DrawRectangle(currentWidth/2 - 100, 315, 300, 35, DARKGRAY);
-            DrawRectangleLines(currentWidth/2 - 100, 315, 300, 35, !ingresandoUsuario ? YELLOW : GRAY);
-            std::string passOculta;
-            passOculta.assign(contrasena.length(), '*');
-            DrawText(passOculta.c_str(), currentWidth/2 - 90, 320, 25, WHITE);
-            if (!ingresandoUsuario && ((int)(GetTime() * 2) % 2 == 0))
-                DrawText("_", currentWidth/2 - 90 + MeasureText(passOculta.c_str(), 25), 320, 25, YELLOW);
+        DrawTextShadow("USUARIO:", currentWidth/2 - 220, 260, 25, WHITE);
+        DrawRectangle(currentWidth/2 - 100, 255, 300, 35, DARKGRAY);
+        DrawRectangleLines(currentWidth/2 - 100, 255, 300, 35, ingresandoUsuario ? YELLOW : GRAY);
+        DrawTextShadow(usuario.c_str(), currentWidth/2 - 90, 260, 25, WHITE);
+        if (ingresandoUsuario && ((int)(GetTime() * 2) % 2 == 0))
+            DrawText("_", currentWidth/2 - 90 + MeasureText(usuario.c_str(), 25), 260, 25, YELLOW);
 
-            DrawText("TAB - Cambiar campo", currentWidth/2 - 180, 420, 15, GRAY);
-            DrawText("ENTER - Siguiente/Login", currentWidth/2 - 170, 440, 15, GRAY);
-            DrawText("F11 - Pantalla completa", currentWidth/2 - 160, 460, 15, GRAY);
-            DrawText("ESC - Cerrar programa", currentWidth/2 - 150, 480, 15, RED); // CAMBIADO: ahora dice "Cerrar programa"
+        DrawTextShadow("CONTRASENA:", currentWidth/2 - 220, 320, 25, WHITE);
+        DrawRectangle(currentWidth/2 - 100, 315, 300, 35, DARKGRAY);
+        DrawRectangleLines(currentWidth/2 - 100, 315, 300, 35, !ingresandoUsuario ? YELLOW : GRAY);
+        std::string passOculta;
+        passOculta.assign(contrasena.length(), '*');
+        DrawTextShadow(passOculta.c_str(), currentWidth/2 - 90, 320, 25, WHITE);
+        if (!ingresandoUsuario && ((int)(GetTime() * 2) % 2 == 0))
+            DrawText("_", currentWidth/2 - 90 + MeasureText(passOculta.c_str(), 25), 320, 25, YELLOW);
 
-            if (mostrarError)
-            {
-                DrawText("! CREDENCIALES INCORRECTAS !", currentWidth/2 - 170, 520, 20, RED);
-            }
+        DrawTextShadow("TAB - Cambiar campo",     currentWidth/2 - 180, 420, 15, LIGHTGRAY);
+        DrawTextShadow("ENTER - Siguiente/Login", currentWidth/2 - 170, 440, 15, LIGHTGRAY);
+        DrawTextShadow("F11 - Pantalla completa", currentWidth/2 - 160, 460, 15, LIGHTGRAY);
+        DrawTextShadow("ESC - Cerrar programa",   currentWidth/2 - 150, 480, 15, { 255, 80, 80, 255 });
+
+        if (mostrarError)
+        {
+            DrawTextShadow("! CREDENCIALES INCORRECTAS !", currentWidth/2 - 170, 520, 20, RED);
+        }
+
 
             EndDrawing();
         }
@@ -136,12 +208,13 @@ int main()
         // Si el login fue exitoso y no se cerró el programa
         if (loginExitoso && programaEjecutandose)
         {
-            CargarAssets();
+            if (!IsMusicStreamPlaying(musicaMenu)) {
+                PlayMusicStream(musicaMenu);
+            }
             float opacidadFondo = 0.0f;
-
-            int monedas = 2;
+            int tokens = 2;
             bool enMenu = true;
-            bool monedasAgotadas = false;
+            bool tokensAgotados = false;
             bool salirAlLogin = false;
 
             while (enMenu && !WindowShouldClose() && !salirAlLogin)
@@ -162,8 +235,10 @@ int main()
 
                 while (!WindowShouldClose() && !enJuego && !salirAlLogin)
                 {
-
                     ActualizarMusica();
+                    if (!IsMusicStreamPlaying(musicaMenu) && !enJuego) {
+                        PlayMusicStream(musicaMenu);
+                    }
                     float deltaTime = GetFrameTime();
                     int w = GetScreenWidth();
                     int h = GetScreenHeight();
@@ -188,14 +263,14 @@ int main()
                         }
                     }
 
-                    // Si las monedas se agotaron, solo permitir seleccionar SALIR
-                    if (monedas <= 0)
+                    // Si los tokens se agotaron, solo permitir seleccionar SALIR
+                    if (tokens <= 0)
                     {
-                        monedasAgotadas = true;
+                        tokensAgotados = true;
                         opcionSeleccionada = 1;
                     }
 
-                    if (!monedasAgotadas)
+                    if (!tokensAgotados)
                     {
                         if (IsKeyPressed(KEY_UP) || IsKeyPressed(KEY_W))
                             opcionSeleccionada = (opcionSeleccionada - 1 + 2) % 2;
@@ -205,11 +280,11 @@ int main()
 
                     if (IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_SPACE))
                     {
-                        if (opcionSeleccionada == 0 && !monedasAgotadas)
+                        if (opcionSeleccionada == 0 && !tokensAgotados)
                         {
-                            if (monedas >= 1)
+                            if (tokens >= 1)
                             {
-                                monedas -= 1;
+                                tokens -= 1;
                                 enJuego = true;
                             }
                             else
@@ -228,8 +303,8 @@ int main()
                     ClearBackground(BLACK);
                     Color colorConFade = Fade(WHITE, opacidadFondo);
                     DrawTexturePro(
-                        texturaFondo,
-                        { 0.0f, 0.0f, (float)texturaFondo.width, (float)texturaFondo.height },
+                        texturaFondoMenu,
+                        { 0.0f, 0.0f, (float)texturaFondoMenu.width, (float)texturaFondoMenu.height },
                         { 0.0f, 0.0f, (float)w, (float)h },
                         { 0.0f, 0.0f },
                         0.0f,
@@ -238,9 +313,6 @@ int main()
 
                     int currentWidth = GetScreenWidth();
                     int currentHeight = GetScreenHeight();
-
-                    DrawRectangleLines(10, 10, currentWidth - 20, currentHeight - 20, COLOR_RETRO_AMARILLO);
-                    DrawRectangleLines(12, 12, currentWidth - 24, currentHeight - 24, DARKGRAY);
 
                     const char *titulo = "SPACE INVADERS";
                     int fontSizeTitulo = 60;
@@ -252,7 +324,7 @@ int main()
                     DrawLine(currentWidth / 2 - 200, 150, currentWidth / 2 + 200, 150, COLOR_RETRO_AMARILLO);
 
                     const char *opciones[2];
-                    if (monedasAgotadas)
+                    if (tokensAgotados)
                     {
                         opciones[0] = "JUGAR (BLOQUEADO)";
                         opciones[1] = "SALIR AL LOGIN";
@@ -266,7 +338,7 @@ int main()
                     for (int i = 0; i < 2; i++)
                     {
                         Color colorOpcion;
-                        if (monedasAgotadas && i == 0)
+                        if (tokensAgotados && i == 0)
                         {
                             colorOpcion = DARKGRAY;
                         }
@@ -275,10 +347,10 @@ int main()
                             colorOpcion = (i == opcionSeleccionada) ? COLOR_RETRO_AMARILLO : GRAY;
                         }
 
-                        int sizeTexto = (i == opcionSeleccionada && !(monedasAgotadas && i == 0)) ? 35 : 30;
+                        int sizeTexto = (i == opcionSeleccionada && !(tokensAgotados && i == 0)) ? 35 : 30;
                         int anchoTexto = MeasureText(opciones[i], sizeTexto);
 
-                        if (i == opcionSeleccionada && !(monedasAgotadas && i == 0) && (int)(GetTime() * 5) % 2 == 0)
+                        if (i == opcionSeleccionada && !(tokensAgotados && i == 0) && (int)(GetTime() * 5) % 2 == 0)
                         {
                             DrawText(opciones[i], currentWidth / 2 - anchoTexto / 2, 250 + i * 70, sizeTexto, COLOR_RETRO_ROJO);
                         }
@@ -288,42 +360,42 @@ int main()
                         }
                     }
 
-                    std::string textoMonedas;
-                    if (monedasAgotadas)
+                    std::string textoTokens;
+                    if (tokensAgotados)
                     {
-                        textoMonedas = "MONEDAS: 0 - GAME OVER";
+                        textoTokens = "TOKENS: 0 - GAME OVER";
                     }
                     else
                     {
-                        textoMonedas = "MONEDAS: " + std::to_string(monedas);
+                        textoTokens = "TOKENS: " + std::to_string(tokens);
                     }
 
-                    int fontSizeMonedas = 25;
-                    int anchoMonedas = MeasureText(textoMonedas.c_str(), fontSizeMonedas);
-                    DrawRectangle(currentWidth - anchoMonedas - 25, 25, anchoMonedas + 15, 35, DARKGRAY);
-                    DrawRectangleLines(currentWidth - anchoMonedas - 25, 25, anchoMonedas + 15, 35, COLOR_RETRO_AMARILLO);
-                    DrawText(textoMonedas.c_str(), currentWidth - anchoMonedas - 20, 30, fontSizeMonedas, monedasAgotadas ? RED : COLOR_RETRO_VERDE);
+                    int fontSizeTokens = 25;
+                    int anchoTokens = MeasureText(textoTokens.c_str(), fontSizeTokens);
+                    DrawRectangle(currentWidth - anchoTokens - 25, 25, anchoTokens + 15, 35, DARKGRAY);
+                    DrawRectangleLines(currentWidth - anchoTokens - 25, 25, anchoTokens + 15, 35, COLOR_RETRO_AMARILLO);
+                    DrawText(textoTokens.c_str(), currentWidth - anchoTokens - 20, 30, fontSizeTokens, tokensAgotados ? RED : COLOR_RETRO_VERDE);
 
-                    DrawCircle(currentWidth - anchoMonedas - 35, 42, 8, COLOR_RETRO_AMARILLO);
-                    DrawCircle(currentWidth - anchoMonedas - 35, 42, 4, GOLD);
+                    DrawCircle(currentWidth - anchoTokens - 35, 42, 8, COLOR_RETRO_AMARILLO);
+                    DrawCircle(currentWidth - anchoTokens - 35, 42, 4, GOLD);
 
-                    std::string textoCosto = "COSTO: 1 MONEDAS";
+                    std::string textoCosto = "COSTO: 15 TOKENS";
                     int fontSizeCosto = 18;
-                    int anchoCosto = MeasureText(textoCosto.c_str(), fontSizeCosto);
-                    DrawText(textoCosto.c_str(), currentWidth - anchoCosto - 25, 70, fontSizeCosto, GRAY);
+                    int anchoTokensCosto = MeasureText(textoCosto.c_str(), fontSizeCosto);
+                    DrawText(textoCosto.c_str(), currentWidth - anchoTokensCosto - 25, 70, fontSizeCosto, GRAY);
 
                     if (mostrarMensajeError)
                     {
-                        const char *errorMsg = "!MONEDAS INSUFICIENTES!";
+                        const char *errorMsg = "!TOKENS INSUFICIENTES!";
                         int fontSizeError = 25;
                         int anchoError = MeasureText(errorMsg, fontSizeError);
                         DrawRectangle(currentWidth / 2 - anchoError / 2 - 10, currentHeight - 80, anchoError + 20, 40, RED);
                         DrawText(errorMsg, currentWidth / 2 - anchoError / 2, currentHeight - 70, fontSizeError, WHITE);
                     }
 
-                    if (monedasAgotadas)
+                    if (tokensAgotados)
                     {
-                        const char *gameOverMsg = "!!! GAME OVER - MONEDAS AGOTADAS !!!";
+                        const char *gameOverMsg = "!!! GAME OVER - TOKENS AGOTADOS !!!";
                         int fontSizeGO = 30;
                         int anchoGO = MeasureText(gameOverMsg, fontSizeGO);
                         DrawRectangle(currentWidth / 2 - anchoGO / 2 - 10, currentHeight / 2 - 50, anchoGO + 20, 50, RED);
@@ -335,24 +407,28 @@ int main()
                         DrawText(thanksMsg, currentWidth / 2 - anchoThanks / 2, currentHeight / 2 + 20, fontSizeThanks, YELLOW);
                     }
 
-                    if (monedas < 1 && monedas > 0 && !monedasAgotadas)
+                    if (tokens < 1 && tokens > 0 && !tokensAgotados)
                     {
-                        const char *warnMsg = "!POCAS MONEDAS! Gana partidas para recargar (necesitas 1 moneda para jugar)";
+                        const char *warnMsg = "!POCOS TOKENS! Gana partidas para recargar (necesitas 1 token para jugar)";
                         int fontSizeWarn = 15;
                         int anchoWarn = MeasureText(warnMsg, fontSizeWarn);
                         DrawText(warnMsg, currentWidth / 2 - anchoWarn / 2, currentHeight - 100, fontSizeWarn, ORANGE);
                     }
 
-                    int fontSizeInst = 15;
-                    if (monedasAgotadas)
+                    int fontSizeInst = 18;
+                    if (tokensAgotados)
                     {
                         DrawText("PRESIONA [ENTER] para SALIR AL LOGIN",
-                                 currentWidth / 2 - 250, currentHeight - 40, fontSizeInst, DARKGRAY);
+                                 currentWidth / 2 - 250, currentHeight - 40, fontSizeInst, { 0, 0, 0, 180 });
+                        DrawText("PRESIONA [ENTER] para SALIR AL LOGIN",
+                                 currentWidth / 2 - 252, currentHeight - 42, fontSizeInst, LIGHTGRAY);
                     }
                     else
                     {
                         DrawText("USE [W/S] o [UP/DOWN]   [ENTER] para SELECCIONAR   [ESC] LOGOUT",
-                                 currentWidth / 2 - 450, currentHeight - 40, fontSizeInst, DARKGRAY);
+                                 currentWidth / 2 - 450, currentHeight - 40, fontSizeInst, { 0, 0, 0, 180 });
+                        DrawText("USE [W/S] o [UP/DOWN]   [ENTER] para SELECCIONAR   [ESC] LOGOUT",
+                                 currentWidth / 2 - 452, currentHeight - 42, fontSizeInst, LIGHTGRAY);
                     }
 
                     EndDrawing();
@@ -363,9 +439,9 @@ int main()
 
                     int w = GetScreenWidth();
                     int h = GetScreenHeight();
-
+                    StopMusicStream(musicaMenu);
+                    PlayMusicStream(musicaFondo);
                     PlaySound(playsound);
-
 
 
                     float tiempoIntro = 0.0f;
@@ -396,12 +472,13 @@ int main()
                         EndDrawing();
                     }
 
-                    GameSpaceInvaders(monedas);
+                    GameSpaceInvaders(tokens);
+                    StopMusicStream(musicaFondo);
 
-                    if (monedas <= 0)
+                    if (tokens <= 0)
                     {
-                        monedasAgotadas = true;
-                        // Mostrar mensaje de monedas agotadas
+                        tokensAgotados = true;
+                        // Mostrar mensaje de tokens agotados
                         float tiempoMensaje = 0;
                         while (!WindowShouldClose() && tiempoMensaje < 3.0f)
                         {
@@ -423,27 +500,27 @@ int main()
                             }
                         }
                     }
+                    if (salirAlLogin) {
+                        PlayMusicStream(musicaMenu);
+                    }
                 }
             }
 
-            LimpiarAssets();
-            // Cerrar la ventana actual antes de volver a mostrar el login
-            if (salirAlLogin)
-            {
+            if (salirAlLogin) {
+                LimpiarAssets();
                 CloseWindow();
             }
         }
         else if (!loginExitoso && !salirDelLogin)
         {
-            // La ventana se cerró manualmente
+            programaEjecutandose = false;
             break;
         }
     }
     LimpiarAssets();
-    // Asegurar que la ventana esté cerrada
-    if (IsWindowReady())
+    if (IsWindowReady()) {
         CloseWindow();
-
+    }
     CloseAudioDevice();
     return 0;
 }
