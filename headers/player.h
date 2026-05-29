@@ -21,7 +21,8 @@ public:
 
     //VIDAS JUGADOR
     int vidas;
-
+    bool invencible;
+    float tiempoInvencible;
 
     Player();
 

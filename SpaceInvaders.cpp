@@ -8,6 +8,7 @@
 #include "./headers/enemy.h"
 #include "./headers/bullet.h"
 #include "./headers/assets.h"
+#include "./apis/ApiClient.h"
 
 #include <vector>
 #include <string>
@@ -91,7 +92,7 @@ static Rectangle HitRect(Rectangle r, float margen)
     };
 }
 
-void GameSpaceInvaders(int& tokens)
+void GameSpaceInvaders(int& tokens, ApiClient& apiClient, long long idPartida)
 {
     SetWindowTitle("SPACE INVADERS - GAME");
 
@@ -133,6 +134,8 @@ void GameSpaceInvaders(int& tokens)
     int   nivel             = 1;
     bool  mostrandoGameOver = false;
     bool  volverAlMenu      = false;
+    bool  partidaFinalizada = false;
+    float tiempoJuego       = 0.0f;
 
     int G_COLS_MAX = 14;
     std::vector<int> G_COLS_POR_FILA = { 14, 12, 10, 8, 8 };
@@ -247,6 +250,26 @@ void GameSpaceInvaders(int& tokens)
         }
     };
 
+    auto reportarScoreActual = [&](int score, int nivel)
+    {
+        if (idPartida > 0)
+        {
+            std::string mensajeError = "";
+            apiClient.reportarScore(idPartida, score, nivel, mensajeError);
+        }
+    };
+
+    auto finalizarPartidaActual = [&](const std::string& resultado)
+    {
+        if (idPartida > 0 && !partidaFinalizada)
+        {
+            std::string mensajeError = "";
+            int duracionSeg = (int)tiempoJuego;
+            apiClient.finalizarPartida(idPartida, puntuacion, nivel, resultado, duracionSeg, 0, mensajeError);
+            partidaFinalizada = true;
+        }
+    };
+
     auto lanzarOleada = [&]()
     {
         calcLayout(screenWidth, screenHeight,
@@ -320,6 +343,7 @@ void GameSpaceInvaders(int& tokens)
         if ((filaActual / G_FILAS) % 2 == 0)
         {
             nivel++;
+            reportarScoreActual(puntuacion, nivel);
             calcDificultad(nivel, velFormacion, probDisparo,
                            velBalaEnemiga, frecDive, maxDivesSimultaneos, bajadaPorRebote);
         }
@@ -348,6 +372,18 @@ void GameSpaceInvaders(int& tokens)
                    G_MARGEN_IZQ, G_HIT_MARGEN);
 
         float dt   = GetFrameTime();
+        tiempoJuego += dt;
+
+        if (player.invencible)
+        {
+            player.tiempoInvencible -= dt;
+
+            if (player.tiempoInvencible <= 0)
+            {
+                player.invencible = false;
+            }
+        }
+
         float time = GetTime();
 
         player.Update(time);
@@ -537,10 +573,27 @@ void GameSpaceInvaders(int& tokens)
                 es.obj.enemy.y = (int)es.currentY - (int)(G_ENEMY_H / 2);
 
                 if (CheckCollisionRecs(HitRect(es.obj.enemy, G_HIT_MARGEN),
-                       HitRect(player.player, G_HIT_MARGEN)))
+                    HitRect(player.player, G_HIT_MARGEN)))
                 {
-                    PlaySound(sonidoGameOver);
-                    mostrandoGameOver = true;
+                    player.vidas--;
+
+                    if (player.vidas <= 0)
+                    {
+                        PlaySound(sonidoGameOver);
+                        mostrandoGameOver = true;
+                        finalizarPartidaActual("LOSE");
+                    }
+                    else
+                    {
+                        // Reposicionar jugador
+                        player.player.x = screenWidth / 2 - player.player.width / 2;
+                        player.player.y = screenHeight - 120;
+
+                        // Limpiar balas enemigas
+                        balasEnemigo.clear();
+                    }
+
+                    break;
                 }
             }
 
@@ -590,11 +643,33 @@ void GameSpaceInvaders(int& tokens)
             for (int i = (int)balasEnemigo.size() - 1; i >= 0; i--)
             {
                 if (CheckCollisionRecs(balasEnemigo[i].rect,
-                                       HitRect(player.player, G_HIT_MARGEN)))
+                    HitRect(player.player, G_HIT_MARGEN)))
                 {
-                    PlaySound(sonidoGameOver);
-                    mostrandoGameOver = true;
-                    balasEnemigo.erase(balasEnemigo.begin() + i);
+                    // Evitar daño múltiple instantáneo
+                    if (!player.invencible)
+                    {
+                        player.vidas--;
+
+                        player.invencible = true;
+                        player.tiempoInvencible = 1.5f;
+
+                        if (player.vidas <= 0)
+                        {
+                            PlaySound(sonidoGameOver);
+                            mostrandoGameOver = true;
+                            finalizarPartidaActual("LOSE");
+                        }
+                        else
+                        {
+                            // Reposicionar jugador
+                            player.player.x = screenWidth / 2 - player.player.width / 2;
+                            player.player.y = screenHeight - 120;
+
+                            // Limpiar balas enemigas
+                            balasEnemigo.clear();
+                        }
+                    }
+
                     break;
                 }
             }
@@ -607,7 +682,11 @@ void GameSpaceInvaders(int& tokens)
                 lanzarOleada();
         }
 
-        if (IsKeyPressed(KEY_G)) mostrandoGameOver = true;
+        if (IsKeyPressed(KEY_G) || IsKeyPressed(KEY_ESCAPE))
+        {
+            mostrandoGameOver = true;
+            finalizarPartidaActual("LOSE");
+        }
 
         BeginDrawing();
         ClearBackground(BLACK);
@@ -748,7 +827,14 @@ void GameSpaceInvaders(int& tokens)
             DrawText(TextFormat("LEVEL: %d",   nivel),      20, 75, 20, SKYBLUE);
             DrawText(TextFormat("TOKENS: %d", tokens),
                      screenWidth - 180, 10, 20, YELLOW);
-
+                     
+            if (player.slowMode)
+            {
+                int warnW = MeasureText("!! MODO LENTO - PELIGRO !!", 22);
+                DrawText("!! MODO LENTO - PELIGRO !!",
+                         screenWidth / 2 - warnW / 2,
+                         screenHeight - 40, 22, RED);
+            }
         }
         else
         {

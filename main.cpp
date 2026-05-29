@@ -263,6 +263,11 @@ int main()
             bool tokensAgotados = false;
             bool salirAlLogin = false;
 
+            // Consultar ranking al entrar al menú
+            std::vector<RankingItem> ranking;
+            std::string mensajeErrorRanking = "";
+            apiClient.consultarRanking(ranking, mensajeErrorRanking);
+
             while (enMenu && !WindowShouldClose() && !salirAlLogin)
             {
                 ActualizarMusica();
@@ -457,6 +462,45 @@ int main()
                     int anchoTokensCosto = MeasureText(textoCosto.c_str(), fontSizeCosto);
                     DrawText(textoCosto.c_str(), currentWidth - anchoTokensCosto - 25, 70, fontSizeCosto, GRAY);
 
+                    // Dibujar tabla de ranking
+                    int rankingX = currentWidth - 450;
+                    int rankingY = 150;
+                    int rowHeight = 30;
+                    int colWidth1 = 40;   // Puesto
+                    int colWidth2 = 200;  // Usuario
+                    int colWidth3 = 80;   // Score
+                    int colWidth4 = 60;   // Nivel
+
+                    // Encabezado
+                    DrawRectangle(rankingX, rankingY, colWidth1 + colWidth2 + colWidth3 + colWidth4, rowHeight, DARKGRAY);
+                    DrawRectangleLines(rankingX, rankingY, colWidth1 + colWidth2 + colWidth3 + colWidth4, rowHeight, COLOR_RETRO_AMARILLO);
+                    DrawText("#", rankingX + 5, rankingY + 7, 16, COLOR_RETRO_AMARILLO);
+                    DrawText("USUARIO", rankingX + colWidth1 + 5, rankingY + 7, 16, COLOR_RETRO_AMARILLO);
+                    DrawText("SCORE", rankingX + colWidth1 + colWidth2 + 5, rankingY + 7, 16, COLOR_RETRO_AMARILLO);
+                    DrawText("LVL", rankingX + colWidth1 + colWidth2 + colWidth3 + 5, rankingY + 7, 16, COLOR_RETRO_AMARILLO);
+
+                    // Filas del ranking (máximo 5)
+                    int maxRanking = (ranking.size() > 5) ? 5 : ranking.size();
+                    for (int i = 0; i < maxRanking; i++)
+                    {
+                        int rowY = rankingY + (i + 1) * rowHeight;
+                        Color rowColor = (i == 0) ? GOLD : (i % 2 == 0 ? DARKGRAY : BLACK);
+                        DrawRectangle(rankingX, rowY, colWidth1 + colWidth2 + colWidth3 + colWidth4, rowHeight, rowColor);
+                        DrawRectangleLines(rankingX, rowY, colWidth1 + colWidth2 + colWidth3 + colWidth4, rowHeight, GRAY);
+
+                        // Puesto
+                        DrawText(TextFormat("%d", i + 1), rankingX + 5, rowY + 7, 14, COLOR_RETRO_VERDE);
+
+                        // Usuario
+                        DrawText(ranking[i].username.c_str(), rankingX + colWidth1 + 5, rowY + 7, 14, WHITE);
+
+                        // Score
+                        DrawText(TextFormat("%d", ranking[i].bestScore), rankingX + colWidth1 + colWidth2 + 5, rowY + 7, 14, COLOR_RETRO_VERDE);
+
+                        // Nivel
+                        DrawText(TextFormat("%d", ranking[i].bestNivel), rankingX + colWidth1 + colWidth2 + colWidth3 + 5, rowY + 7, 14, COLOR_RETRO_VERDE);
+                    }
+
                     if (mostrarMensajeError)
                     {
                         const char *errorMsg = "!TOKENS INSUFICIENTES!";
@@ -545,7 +589,7 @@ int main()
                         EndDrawing();
                     }
 
-                    GameSpaceInvaders(tokens);
+                    GameSpaceInvaders(tokens, apiClient, partidaApi.idPartida);
                     StopMusicStream(musicaFondo);
 
                     if (tokens <= 15 && tokens > 0)

@@ -22,10 +22,24 @@ Player::Player()
 
     // Vidas iniciales del jugador
     vidas = 3;
+
+    invencible = false;
+    tiempoInvencible = 0.0f;
 }
 
 void Player::Update(float time)
 {
+    // Temporizador invencibilidad
+    if (invencible)
+    {
+        tiempoInvencible -= GetFrameTime();
+
+        if (tiempoInvencible <= 0)
+        {
+            invencible = false;
+            tiempoInvencible = 0;
+        }
+    }
     //TIEMPOS DEL CICLO
     const int slowTime =  8;
     const int normalTime = 23;
@@ -151,7 +165,13 @@ void Player::Draw(float time)
 
 void Player::PerderVida()
 {
+    if (invencible)
+        return;
+
     vidas--;
+
+    invencible = true;
+    tiempoInvencible = 1.5f;
 }
 
 // ===============================
