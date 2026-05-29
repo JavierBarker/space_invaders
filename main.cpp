@@ -15,6 +15,7 @@ int main()
 
     ApiClient apiClient(GameApiConfig::BASE_URL, GameApiConfig::API_KEY, GameApiConfig::CODIGO_JUEGO);
     UsuarioApi usuarioApi;
+    PartidaApi partidaApi;
 
     while (programaEjecutandose) {
         InitWindow(0, 0, "SPACE INVADERS");
@@ -327,10 +328,23 @@ int main()
                     {
                         if (opcionSeleccionada == 0 && !tokensAgotados)
                         {
-                            if (tokens >= 15)
+                            if (tokens >= GameApiConfig::COSTO_PARTIDA)
                             {
-                                tokens -= 15;
-                                enJuego = true;
+                                // Llamar al API para iniciar partida
+                                std::string mensajeError = "";
+                                if (apiClient.iniciarPartida(partidaApi, mensajeError, "1.0", GameApiConfig::COSTO_PARTIDA))
+                                {
+                                    // Partida iniciada exitosamente en el servidor
+                                    tokens -= GameApiConfig::COSTO_PARTIDA;
+                                    usuarioApi.saldoTokens = partidaApi.saldoDespues;  // Actualiza saldo con respuesta del API
+                                    enJuego = true;
+                                }
+                                else
+                                {
+                                    // Error al iniciar partida en el servidor
+                                    mensajeErrorApi = "Error al iniciar partida: " + mensajeError;
+                                    mostrarMensajeError = true;
+                                }
                             }
                             else
                             {
