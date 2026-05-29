@@ -15,6 +15,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <algorithm>
+#include <thread>
 
 // Filas fijas; columnas se calculan dinámicamente según nivel
 static const int G_FILAS = 5;
@@ -254,8 +255,12 @@ void GameSpaceInvaders(int& tokens, ApiClient& apiClient, long long idPartida)
     {
         if (idPartida > 0)
         {
-            std::string mensajeError = "";
-            apiClient.reportarScore(idPartida, score, nivel, mensajeError);
+            long long partidaIdLocal = idPartida;
+            ApiClient* apiPtr = &apiClient;
+            std::thread([partidaIdLocal, score, nivel, apiPtr]() {
+                std::string mensajeError;
+                apiPtr->reportarScore(partidaIdLocal, score, nivel, mensajeError);
+            }).detach();
         }
     };
 
@@ -263,10 +268,16 @@ void GameSpaceInvaders(int& tokens, ApiClient& apiClient, long long idPartida)
     {
         if (idPartida > 0 && !partidaFinalizada)
         {
-            std::string mensajeError = "";
-            int duracionSeg = (int)tiempoJuego;
-            apiClient.finalizarPartida(idPartida, puntuacion, nivel, resultado, duracionSeg, 0, mensajeError);
+            // Marcar como finalizada inmediatamente para evitar llamadas duplicadas
             partidaFinalizada = true;
+            long long partidaIdLocal = idPartida;
+            int puntuacionLocal = puntuacion;
+            int nivelLocal = nivel;
+            int duracionSeg = (int)tiempoJuego;
+            std::thread([partidaIdLocal, puntuacionLocal, nivelLocal, duracionSeg, resultado, &apiClient]() {
+                std::string mensajeError;
+                apiClient.finalizarPartida(partidaIdLocal, puntuacionLocal, nivelLocal, resultado, duracionSeg, 0, mensajeError);
+            }).detach();
         }
     };
 
@@ -576,6 +587,7 @@ void GameSpaceInvaders(int& tokens, ApiClient& apiClient, long long idPartida)
                     HitRect(player.player, G_HIT_MARGEN)))
                 {
                     player.vidas--;
+                    PlaySound(sonidoGameOver);
 
                     if (player.vidas <= 0)
                     {
@@ -649,6 +661,7 @@ void GameSpaceInvaders(int& tokens, ApiClient& apiClient, long long idPartida)
                     if (!player.invencible)
                     {
                         player.vidas--;
+                        PlaySound(sonidoGameOver);
 
                         player.invencible = true;
                         player.tiempoInvencible = 1.5f;
@@ -684,6 +697,7 @@ void GameSpaceInvaders(int& tokens, ApiClient& apiClient, long long idPartida)
 
         if (IsKeyPressed(KEY_G) || IsKeyPressed(KEY_ESCAPE))
         {
+            PlaySound(sonidoGameOver);
             mostrandoGameOver = true;
             finalizarPartidaActual("LOSE");
         }
