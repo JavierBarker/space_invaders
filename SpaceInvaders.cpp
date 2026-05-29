@@ -348,6 +348,17 @@ void GameSpaceInvaders(int& tokens)
                    G_MARGEN_IZQ, G_HIT_MARGEN);
 
         float dt   = GetFrameTime();
+
+        if (player.invencible)
+        {
+            player.tiempoInvencible -= dt;
+
+            if (player.tiempoInvencible <= 0)
+            {
+                player.invencible = false;
+            }
+        }
+
         float time = GetTime();
 
         player.Update(time);
@@ -537,10 +548,26 @@ void GameSpaceInvaders(int& tokens)
                 es.obj.enemy.y = (int)es.currentY - (int)(G_ENEMY_H / 2);
 
                 if (CheckCollisionRecs(HitRect(es.obj.enemy, G_HIT_MARGEN),
-                       HitRect(player.player, G_HIT_MARGEN)))
+                    HitRect(player.player, G_HIT_MARGEN)))
                 {
-                    PlaySound(sonidoGameOver);
-                    mostrandoGameOver = true;
+                    player.vidas--;
+
+                    if (player.vidas <= 0)
+                    {
+                        PlaySound(sonidoGameOver);
+                        mostrandoGameOver = true;
+                    }
+                    else
+                    {
+                        // Reposicionar jugador
+                        player.player.x = screenWidth / 2 - player.player.width / 2;
+                        player.player.y = screenHeight - 120;
+
+                        // Limpiar balas enemigas
+                        balasEnemigo.clear();
+                    }
+
+                    break;
                 }
             }
 
@@ -590,11 +617,32 @@ void GameSpaceInvaders(int& tokens)
             for (int i = (int)balasEnemigo.size() - 1; i >= 0; i--)
             {
                 if (CheckCollisionRecs(balasEnemigo[i].rect,
-                                       HitRect(player.player, G_HIT_MARGEN)))
+                    HitRect(player.player, G_HIT_MARGEN)))
                 {
-                    PlaySound(sonidoGameOver);
-                    mostrandoGameOver = true;
-                    balasEnemigo.erase(balasEnemigo.begin() + i);
+                    // Evitar daño múltiple instantáneo
+                    if (!player.invencible)
+                    {
+                        player.vidas--;
+
+                        player.invencible = true;
+                        player.tiempoInvencible = 1.5f;
+
+                        if (player.vidas <= 0)
+                        {
+                            PlaySound(sonidoGameOver);
+                            mostrandoGameOver = true;
+                        }
+                        else
+                        {
+                            // Reposicionar jugador
+                            player.player.x = screenWidth / 2 - player.player.width / 2;
+                            player.player.y = screenHeight - 120;
+
+                            // Limpiar balas enemigas
+                            balasEnemigo.clear();
+                        }
+                    }
+
                     break;
                 }
             }
