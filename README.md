@@ -35,7 +35,23 @@ Este proyecto utiliza un Makefile multiplataforma para compilar en Windows y mac
    # Raylib: El "Motor" de piezas listas 
    pacman -S mingw-w64-clang-x86_64-raylib
 
+   # CPR y nlohmann-json (header-only)
+   pacman -S mingw-w64-clang-x86_64-cpr mingw-w64-clang-x86_64-nlohmann-json
+
 ```
+
+#### Alternativa con vcpkg
+1. Instala vcpkg si no lo tienes: https://github.com/microsoft/vcpkg
+2. Instala los paquetes:
+```bash
+   ./vcpkg install cpr nlohmann-json
+```
+3. Exporta la variable de entorno en tu shell de MSYS2 o PowerShell:
+```bash
+   export VCPKG_ROOT="/c/path/to/vcpkg"
+```
+4. Compila con make como siempre.
+
 
 ### 🍎 macOS
 
@@ -53,6 +69,11 @@ Este proyecto utiliza un Makefile multiplataforma para compilar en Windows y mac
 3. **Raylib**
    ```bash
    brew install raylib
+   ```
+
+3. **cpr y nlohmann-json**
+   ```bash
+   brew install cpr nlohmann-json
    ```
 
 #### Verificación:
