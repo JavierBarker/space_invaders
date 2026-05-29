@@ -100,6 +100,7 @@ int main()
             // SOLO desde el login se puede cerrar el programa con ESC
             if (IsKeyPressed(KEY_ESCAPE))
             {
+                apiClient.cerrarSesion(); // Cierra sesión antes de salir
                 salirDelLogin = true;
                 programaEjecutandose = false; // Esto cierra el programa completamente
                 break;
@@ -624,6 +625,7 @@ int main()
             }
 
             if (salirAlLogin) {
+                apiClient.cerrarSesion(); // Cierra sesión antes de volver al login
                 LimpiarAssets();
                 CloseWindow();
             }
@@ -634,6 +636,7 @@ int main()
             break;
         }
     }
+    apiClient.cerrarSesion(); // Cierra sesión antes de finalizar el programa
     LimpiarAssets();
     if (IsWindowReady()) {
         CloseWindow();

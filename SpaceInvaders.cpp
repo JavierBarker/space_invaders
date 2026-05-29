@@ -274,9 +274,10 @@ void GameSpaceInvaders(int& tokens, ApiClient& apiClient, long long idPartida)
             int puntuacionLocal = puntuacion;
             int nivelLocal = nivel;
             int duracionSeg = (int)tiempoJuego;
-            std::thread([partidaIdLocal, puntuacionLocal, nivelLocal, duracionSeg, resultado, &apiClient]() {
+            int tokensGanados = nivel * 10; // 10 tokens por nivel alcanzado
+            std::thread([partidaIdLocal, puntuacionLocal, nivelLocal, duracionSeg, resultado, tokensGanados, &apiClient]() {
                 std::string mensajeError;
-                apiClient.finalizarPartida(partidaIdLocal, puntuacionLocal, nivelLocal, resultado, duracionSeg, 0, mensajeError);
+                apiClient.finalizarPartida(partidaIdLocal, puntuacionLocal, nivelLocal, resultado, duracionSeg, tokensGanados, mensajeError);
             }).detach();
         }
     };
