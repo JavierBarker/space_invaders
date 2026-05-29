@@ -139,7 +139,7 @@ int main()
             CargarAssets();
             float opacidadFondo = 0.0f;
 
-            int tokens = 2;
+            int tokens = 2; // Número de tokens disponibles
             bool enMenu = true;
             bool tokensAgotados = false;
             bool salirAlLogin = false;
