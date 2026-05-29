@@ -45,6 +45,5 @@ $(TARGET): $(SOURCES)
 # Limpiar archivos compilados
 clean:
 	$(RM) $(TARGET)
-	-del /f *.o
 
 .PHONY: all cleanNo
