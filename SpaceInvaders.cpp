@@ -134,6 +134,8 @@ void GameSpaceInvaders(int& tokens, ApiClient& apiClient, long long idPartida)
     int   nivel             = 1;
     bool  mostrandoGameOver = false;
     bool  volverAlMenu      = false;
+    bool  partidaFinalizada = false;
+    float tiempoJuego       = 0.0f;
 
     int G_COLS_MAX = 14;
     std::vector<int> G_COLS_POR_FILA = { 14, 12, 10, 8, 8 };
@@ -257,6 +259,17 @@ void GameSpaceInvaders(int& tokens, ApiClient& apiClient, long long idPartida)
         }
     };
 
+    auto finalizarPartidaActual = [&](const std::string& resultado)
+    {
+        if (idPartida > 0 && !partidaFinalizada)
+        {
+            std::string mensajeError = "";
+            int duracionSeg = (int)tiempoJuego;
+            apiClient.finalizarPartida(idPartida, puntuacion, nivel, resultado, duracionSeg, 0, mensajeError);
+            partidaFinalizada = true;
+        }
+    };
+
     auto lanzarOleada = [&]()
     {
         calcLayout(screenWidth, screenHeight,
@@ -359,6 +372,7 @@ void GameSpaceInvaders(int& tokens, ApiClient& apiClient, long long idPartida)
                    G_MARGEN_IZQ, G_HIT_MARGEN);
 
         float dt   = GetFrameTime();
+        tiempoJuego += dt;
 
         if (player.invencible)
         {
@@ -567,6 +581,7 @@ void GameSpaceInvaders(int& tokens, ApiClient& apiClient, long long idPartida)
                     {
                         PlaySound(sonidoGameOver);
                         mostrandoGameOver = true;
+                        finalizarPartidaActual("LOSE");
                     }
                     else
                     {
@@ -642,6 +657,7 @@ void GameSpaceInvaders(int& tokens, ApiClient& apiClient, long long idPartida)
                         {
                             PlaySound(sonidoGameOver);
                             mostrandoGameOver = true;
+                            finalizarPartidaActual("LOSE");
                         }
                         else
                         {
@@ -666,7 +682,11 @@ void GameSpaceInvaders(int& tokens, ApiClient& apiClient, long long idPartida)
                 lanzarOleada();
         }
 
-        if (IsKeyPressed(KEY_G)) mostrandoGameOver = true;
+        if (IsKeyPressed(KEY_G) || IsKeyPressed(KEY_ESCAPE))
+        {
+            mostrandoGameOver = true;
+            finalizarPartidaActual("LOSE");
+        }
 
         BeginDrawing();
         ClearBackground(BLACK);
