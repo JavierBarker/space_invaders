@@ -303,8 +303,8 @@ int main()
                     ClearBackground(BLACK);
                     Color colorConFade = Fade(WHITE, opacidadFondo);
                     DrawTexturePro(
-                        texturaFondo,
-                        { 0.0f, 0.0f, (float)texturaFondo.width, (float)texturaFondo.height },
+                        texturaFondoMenu,
+                        { 0.0f, 0.0f, (float)texturaFondoMenu.width, (float)texturaFondoMenu.height },
                         { 0.0f, 0.0f, (float)w, (float)h },
                         { 0.0f, 0.0f },
                         0.0f,
