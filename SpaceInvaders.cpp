@@ -576,6 +576,7 @@ void GameSpaceInvaders(int& tokens, ApiClient& apiClient, long long idPartida)
                     HitRect(player.player, G_HIT_MARGEN)))
                 {
                     player.vidas--;
+                    PlaySound(sonidoGameOver);
 
                     if (player.vidas <= 0)
                     {
@@ -649,6 +650,7 @@ void GameSpaceInvaders(int& tokens, ApiClient& apiClient, long long idPartida)
                     if (!player.invencible)
                     {
                         player.vidas--;
+                        PlaySound(sonidoGameOver);
 
                         player.invencible = true;
                         player.tiempoInvencible = 1.5f;
@@ -684,6 +686,7 @@ void GameSpaceInvaders(int& tokens, ApiClient& apiClient, long long idPartida)
 
         if (IsKeyPressed(KEY_G) || IsKeyPressed(KEY_ESCAPE))
         {
+            PlaySound(sonidoGameOver);
             mostrandoGameOver = true;
             finalizarPartidaActual("LOSE");
         }
