@@ -8,29 +8,17 @@
 #include "./headers/enemy.h"
 #include "./headers/bullet.h"
 #include "./headers/assets.h"
+#include "./apis/ApiClient.h"
 
 #include <vector>
 #include <string>
 #include <cmath>
 #include <cstdlib>
 #include <algorithm>
+#include <thread>
 
-static const int   G_FILAS      = 5;
-static const int   G_COLS       = 10;
-static const float G_SEP_X      = 58.0f;
-static const float G_SEP_Y      = 52.0f;
-static const float G_BORDE_IZQ  = 350.0f;
-static const float G_BORDE_DER_OFFSET = 350.0f;
-static const float G_MARGEN_TOP =  70.0f;
-static const float G_ENEMY_W    = 36.0f;
-static const float G_ENEMY_H    = 32.0f;
-static const float G_MARGEN_IZQ = G_BORDE_IZQ + 10.0f;
-
-// Margen que se resta a cada lado del hitbox de enemigos y jugador.
-// Sube este valor para hacer la hitbox aun mas pequena.
-static const float G_HIT_MARGEN = 10.0f;
-
-static const int G_COLS_POR_FILA[G_FILAS] = { 10, 8, 6, 4, 4 };
+// Filas fijas; columnas se calculan dinámicamente según nivel
+static const int G_FILAS = 5;
 
 struct EnemyState
 {
@@ -95,65 +83,80 @@ static float BezierY(float t, float y0, float cy, float y1)
     return u*u*y0 + 2*u*t*cy + t*t*y1;
 }
 
-// ===============================
-// Dibuja corazones pixel arcade
-// ===============================
-static void DrawHeart(float x, float y, float scale, Color color)
-{
-    DrawCircle(
-        (int)(x + 6 * scale),
-        (int)(y + 6 * scale),
-        6 * scale,
-        color
-    );
-
-    DrawCircle(
-        (int)(x + 18 * scale),
-        (int)(y + 6 * scale),
-        6 * scale,
-        color
-    );
-
-    Vector2 p1 = {
-        x - 1 * scale,
-        y + 10 * scale
-    };
-
-    Vector2 p2 = {
-        x + 24 * scale,
-        y + 10 * scale
-    };
-
-    Vector2 p3 = {
-        x + 12 * scale,
-        y + 28 * scale
-    };
-
-    DrawTriangle(p1, p2, p3, color);
-}
-
-// Devuelve el rect encogido por G_HIT_MARGEN en todos los lados
-static Rectangle HitRect(Rectangle r)
+static Rectangle HitRect(Rectangle r, float margen)
 {
     return {
-        r.x      + G_HIT_MARGEN,
-        r.y      + G_HIT_MARGEN,
-        r.width  - G_HIT_MARGEN * 2.0f,
-        r.height - G_HIT_MARGEN * 2.0f
+        r.x      + margen,
+        r.y      + margen,
+        r.width  - margen * 2.0f,
+        r.height - margen * 2.0f
     };
 }
 
+<<<<<<< HEAD
 void GameSpaceInvaders(int& tokens)
+=======
+void GameSpaceInvaders(int& tokens, ApiClient& apiClient, long long idPartida)
+>>>>>>> bbaabc5bd164039619f367d8c39428d5872ce675
 {
     SetWindowTitle("SPACE INVADERS - GAME");
 
     int screenWidth  = GetScreenWidth();
     int screenHeight = GetScreenHeight();
 
+    auto calcLayout = [&](int sw, int sh,
+                          float& G_BORDE_IZQ,
+                          float& G_BORDE_DER_OFFSET,
+                          float& G_MARGEN_TOP,
+                          float& G_ENEMY_W,
+                          float& G_ENEMY_H,
+                          float& G_SEP_X,
+                          float& G_SEP_Y,
+                          float& G_MARGEN_IZQ,
+                          float& G_HIT_MARGEN)
+    {
+        G_BORDE_IZQ        = sw * 0.10f;   // CAMBIO: era 0.20f — más área de juego
+        G_BORDE_DER_OFFSET = sw * 0.10f;   // CAMBIO: era 0.20f
+        G_MARGEN_TOP       = sh * 0.08f;
+        G_ENEMY_W          = sw * 0.019f;
+        G_ENEMY_H          = sh * 0.044f;
+        G_SEP_X            = sw * 0.055f;  // CAMBIO: era 0.030f — más separación
+        G_SEP_Y            = sh * 0.072f;
+        G_MARGEN_IZQ       = G_BORDE_IZQ + sw * 0.005f;
+        G_HIT_MARGEN       = sw * 0.005f;
+    };
+
+    float G_BORDE_IZQ, G_BORDE_DER_OFFSET, G_MARGEN_TOP;
+    float G_ENEMY_W, G_ENEMY_H, G_SEP_X, G_SEP_Y;
+    float G_MARGEN_IZQ, G_HIT_MARGEN;
+
+    calcLayout(screenWidth, screenHeight,
+               G_BORDE_IZQ, G_BORDE_DER_OFFSET, G_MARGEN_TOP,
+               G_ENEMY_W, G_ENEMY_H, G_SEP_X, G_SEP_Y,
+               G_MARGEN_IZQ, G_HIT_MARGEN);
+
     int   puntuacion        = 0;
     int   nivel             = 1;
     bool  mostrandoGameOver = false;
     bool  volverAlMenu      = false;
+    bool  partidaFinalizada = false;
+    float tiempoJuego       = 0.0f;
+
+    int G_COLS_MAX = 14;
+    std::vector<int> G_COLS_POR_FILA = { 14, 12, 10, 8, 8 };
+
+    auto escalarFormacion = [&]()
+    {
+        int bonus = (nivel - 1) / 2;
+        G_COLS_POR_FILA = {
+            std::min(10 + bonus, 14),
+            std::min( 8 + bonus, 12),
+            std::min( 6 + bonus, 10),
+            std::min( 4 + bonus,  8),
+            std::min( 4 + bonus,  8)
+        };
+        G_COLS_MAX = *std::max_element(G_COLS_POR_FILA.begin(), G_COLS_POR_FILA.end());
+    };
 
     auto calcDificultad = [&](int lvl, float& velFormacion,
                                float& probDisparo,
@@ -177,16 +180,15 @@ void GameSpaceInvaders(int& tokens)
         maxDivesSimultaneos = (lvl <= 1) ? 0 : 1 + ((lvl - 2) / 2);
         if (maxDivesSimultaneos > 5) maxDivesSimultaneos = 5;
 
-        bajadaPorRebote = 22.0f + (lvl - 1) * 0.55f;
-        if (bajadaPorRebote > 50.0f) bajadaPorRebote = 50.0f;
+        bajadaPorRebote = screenHeight * 0.030f + (lvl - 1) * (screenHeight * 0.0008f);
+        if (bajadaPorRebote > screenHeight * 0.07f)
+            bajadaPorRebote = screenHeight * 0.07f;
     };
 
     float velFormacion, probDisparo, velBalaEnemiga, frecDive, bajadaPorRebote;
     int   maxDivesSimultaneos;
-
     calcDificultad(nivel, velFormacion, probDisparo,
-                   velBalaEnemiga, frecDive,
-                   maxDivesSimultaneos, bajadaPorRebote);
+                   velBalaEnemiga, frecDive, maxDivesSimultaneos, bajadaPorRebote);
 
     Player player;
 
@@ -204,17 +206,18 @@ void GameSpaceInvaders(int& tokens)
     auto lanzarFila = [&](int fila)
     {
         calcDificultad(nivel, velFormacion, probDisparo,
-                       velBalaEnemiga, frecDive,
-                       maxDivesSimultaneos, bajadaPorRebote);
+                       velBalaEnemiga, frecDive, maxDivesSimultaneos, bajadaPorRebote);
 
         int filaLocal = fila % G_FILAS;
         int colsFila  = G_COLS_POR_FILA[filaLocal];
         int enemyType = filaLocal;
 
-        float anchoTotal = (G_COLS - 1) * G_SEP_X;
+        float anchoTotal = (G_COLS_MAX - 1) * G_SEP_X;
         float centroForm = G_MARGEN_IZQ + anchoTotal / 2.0f;
         float anchoFila  = (colsFila - 1) * G_SEP_X;
         float inicioFila = centroForm - anchoFila / 2.0f;
+
+        float offscreen = screenWidth * 0.06f;
 
         for (int col = 0; col < colsFila; col++)
         {
@@ -222,7 +225,6 @@ void GameSpaceInvaders(int& tokens)
             float ty = G_MARGEN_TOP + filaLocal * G_SEP_Y;
 
             EnemyState es(tx, ty, enemyType);
-
             es.gridRow      = filaLocal;
             es.gridCol      = col;
             es.baseTargetX  = tx;
@@ -233,22 +235,18 @@ void GameSpaceInvaders(int& tokens)
             float distAlCentro = fabsf(col - (colsFila - 1) / 2.0f);
             float maxDist      = (colsFila - 1) / 2.0f;
             float delayCol     = (maxDist - distAlCentro) * 0.09f;
-
             es.entradaDuracion = 1.1f;
             es.entradaCtrlY    = delayCol;
 
-            bool desdeIzq = (col < colsFila / 2);
-
+            bool desdeIzq    = (col < colsFila / 2);
             es.entradaStartX = desdeIzq
-                             ? G_BORDE_IZQ - 80.0f
-                             : (float)screenWidth - G_BORDE_DER_OFFSET + 80.0f;
-
+                             ? G_BORDE_IZQ - offscreen
+                             : (float)screenWidth - G_BORDE_DER_OFFSET + offscreen;
             es.entradaStartY = -50.0f;
-
-            es.entradaCtrlX = desdeIzq
-                            ? G_BORDE_IZQ + (float)screenWidth * 0.15f
-                            : (float)screenWidth - G_BORDE_DER_OFFSET
-                              - (float)screenWidth * 0.15f;
+            es.entradaCtrlX  = desdeIzq
+                             ? G_BORDE_IZQ  + (float)screenWidth * 0.15f
+                             : (float)screenWidth - G_BORDE_DER_OFFSET
+                               - (float)screenWidth * 0.15f;
 
             es.currentX = es.entradaStartX;
             es.currentY = -200.0f;
@@ -257,17 +255,53 @@ void GameSpaceInvaders(int& tokens)
         }
     };
 
+    auto reportarScoreActual = [&](int score, int nivel)
+    {
+        if (idPartida > 0)
+        {
+            long long partidaIdLocal = idPartida;
+            ApiClient* apiPtr = &apiClient;
+            std::thread([partidaIdLocal, score, nivel, apiPtr]() {
+                std::string mensajeError;
+                apiPtr->reportarScore(partidaIdLocal, score, nivel, mensajeError);
+            }).detach();
+        }
+    };
+
+    auto finalizarPartidaActual = [&](const std::string& resultado)
+    {
+        if (idPartida > 0 && !partidaFinalizada)
+        {
+            // Marcar como finalizada inmediatamente para evitar llamadas duplicadas
+            partidaFinalizada = true;
+            long long partidaIdLocal = idPartida;
+            int puntuacionLocal = puntuacion;
+            int nivelLocal = nivel;
+            int duracionSeg = (int)tiempoJuego;
+            int tokensGanados = nivel > 1 ? (nivel - 1) * 10 :  0; // 10 tokens por nivel alcanzado
+            std::thread([partidaIdLocal, puntuacionLocal, nivelLocal, duracionSeg, resultado, tokensGanados, &apiClient]() {
+                std::string mensajeError;
+                apiClient.finalizarPartida(partidaIdLocal, puntuacionLocal, nivelLocal, resultado, duracionSeg, tokensGanados, mensajeError);
+            }).detach();
+        }
+    };
+
     auto lanzarOleada = [&]()
     {
+        calcLayout(screenWidth, screenHeight,
+                   G_BORDE_IZQ, G_BORDE_DER_OFFSET, G_MARGEN_TOP,
+                   G_ENEMY_W, G_ENEMY_H, G_SEP_X, G_SEP_Y,
+                   G_MARGEN_IZQ, G_HIT_MARGEN);
+
+        escalarFormacion();
+
         if (enemigos.empty())
         {
             for (int f = 0; f < G_FILAS; f++)
             {
                 lanzarFila(filaActual + f);
-
                 int colsFila = G_COLS_POR_FILA[f % G_FILAS];
                 int inicio   = (int)enemigos.size() - colsFila;
-
                 for (int c = inicio; c < (int)enemigos.size(); c++)
                     enemigos[c].entradaCtrlY += f * 0.7f;
             }
@@ -291,16 +325,17 @@ void GameSpaceInvaders(int& tokens)
                 es.enEntrada   = true;
                 es.entradaT    = 0;
 
-                int colsFila = G_COLS_POR_FILA[es.gridRow];
+                int  colsFila = G_COLS_POR_FILA[es.gridRow];
                 bool desdeIzq = (es.gridCol < colsFila / 2);
 
-                float ctrlRaw = desdeIzq
+                float ctrlRaw  = desdeIzq
                     ? limIzq + (float)screenWidth * 0.12f
                     : limDer - (float)screenWidth * 0.12f;
-
                 es.entradaCtrlX  = fmaxf(limIzq, fminf(limDer, ctrlRaw));
                 es.entradaCtrlY  = 0.0f;
                 es.entradaStartY = -50.0f;
+
+                float offscreen = screenWidth * 0.06f;
 
                 if (es.vivo)
                 {
@@ -311,7 +346,7 @@ void GameSpaceInvaders(int& tokens)
                 else
                 {
                     es.vivo            = true;
-                    es.entradaStartX   = desdeIzq ? limIzq - 80.0f : limDer + 80.0f;
+                    es.entradaStartX   = desdeIzq ? limIzq - offscreen : limDer + offscreen;
                     es.entradaDuracion = 1.1f + es.gridRow * 0.15f;
                     es.currentX        = es.entradaStartX;
                     es.currentY        = -200.0f;
@@ -324,10 +359,9 @@ void GameSpaceInvaders(int& tokens)
         if ((filaActual / G_FILAS) % 2 == 0)
         {
             nivel++;
-
+            reportarScoreActual(puntuacion, nivel);
             calcDificultad(nivel, velFormacion, probDisparo,
-                           velBalaEnemiga, frecDive,
-                           maxDivesSimultaneos, bajadaPorRebote);
+                           velBalaEnemiga, frecDive, maxDivesSimultaneos, bajadaPorRebote);
         }
 
         timerSiguFila = 999.0f;
@@ -337,36 +371,61 @@ void GameSpaceInvaders(int& tokens)
 
     float timerDive    = 0.0f;
     int   divesActivos = 0;
+    bool  usarFondoAlternativo = false;
+    float fadeAlpha            = 1.0f;   // empieza en 1 → sin transición al inicio
+    bool  fondoAnteriorEsLvl   = false;
+    bool  enTransicion         = false;
 
     while (!WindowShouldClose() && !volverAlMenu)
     {
         ActualizarMusica();
-
         screenWidth  = GetScreenWidth();
         screenHeight = GetScreenHeight();
 
+        calcLayout(screenWidth, screenHeight,
+                   G_BORDE_IZQ, G_BORDE_DER_OFFSET, G_MARGEN_TOP,
+                   G_ENEMY_W, G_ENEMY_H, G_SEP_X, G_SEP_Y,
+                   G_MARGEN_IZQ, G_HIT_MARGEN);
+
         float dt   = GetFrameTime();
+        tiempoJuego += dt;
+
+        if (player.invencible)
+        {
+            player.tiempoInvencible -= dt;
+
+            if (player.tiempoInvencible <= 0)
+            {
+                player.invencible = false;
+            }
+        }
+
         float time = GetTime();
 
         player.Update(time);
+        float limJugIzq = G_BORDE_IZQ;
+        float limJugDer = (float)screenWidth - G_BORDE_DER_OFFSET - player.player.width;
+        if (player.player.x < limJugIzq) player.player.x = limJugIzq;
+        if (player.player.x > limJugDer) player.player.x = limJugDer;
+
+        float slowMult = player.slowMode ? 2.0f : 1.0f;
 
         if (!mostrandoGameOver)
         {
             if (IsKeyPressed(KEY_SPACE))
             {
-                balasJugador.push_back(
-                    Bullet(
-                        player.player.x + player.player.width / 2,
-                        player.player.y
-                    )
+                Bullet b(
+                    player.player.x + player.player.width / 2,
+                    player.player.y
                 );
+                if (player.slowMode) b.speed *= 2.0f;
+                balasJugador.push_back(b);
             }
         }
 
         for (int i = (int)balasJugador.size() - 1; i >= 0; i--)
         {
             balasJugador[i].Update();
-
             if (balasJugador[i].bullet.y < -20)
                 balasJugador.erase(balasJugador.begin() + i);
         }
@@ -376,9 +435,9 @@ void GameSpaceInvaders(int& tokens)
             {
                 float limIzq     = G_BORDE_IZQ + G_ENEMY_W / 2.0f;
                 float limDer     = (float)screenWidth - G_BORDE_DER_OFFSET;
-                float anchoTotal = (G_COLS - 1) * G_SEP_X + G_ENEMY_W;
+                float anchoTotal = (G_COLS_MAX - 1) * G_SEP_X + G_ENEMY_W;
 
-                formOffsetX += velFormacion * formDirX * dt;
+                formOffsetX += velFormacion * slowMult * formDirX * dt;
 
                 float formIzq = G_MARGEN_IZQ + formOffsetX;
                 float formDer = formIzq + anchoTotal;
@@ -394,7 +453,7 @@ void GameSpaceInvaders(int& tokens)
                 else if (formIzq <= limIzq && formDirX < 0)
                 {
                     formOffsetX = limIzq - G_MARGEN_IZQ;
-                    formDirX    = 1.0f;
+                    formDirX    =  1.0f;
                     reboto      = true;
                 }
 
@@ -403,73 +462,52 @@ void GameSpaceInvaders(int& tokens)
             }
 
             timerDive += dt;
-
             divesActivos = 0;
-
             for (auto& es : enemigos)
-                if (es.enDive)
-                    divesActivos++;
+                if (es.enDive) divesActivos++;
 
-            bool puedeLanzar =
-                timerDive >= frecDive &&
-                divesActivos < maxDivesSimultaneos;
+            bool puedeLanzar = timerDive >= frecDive
+                            && divesActivos < maxDivesSimultaneos;
 
             if (puedeLanzar)
             {
                 std::vector<int> candidatos;
-
                 for (int i = 0; i < (int)enemigos.size(); i++)
                 {
-                    if (enemigos[i].vivo &&
+                    if (enemigos[i].vivo       &&
                         enemigos[i].enFormacion &&
                         !enemigos[i].enDive)
-                    {
                         candidatos.push_back(i);
-                    }
                 }
 
                 if (!candidatos.empty())
                 {
-                    int idx = candidatos[
-                        GetRandomValue(0, (int)candidatos.size() - 1)
-                    ];
-
+                    int idx = candidatos[GetRandomValue(0, (int)candidatos.size()-1)];
                     EnemyState& es = enemigos[idx];
-
                     es.enDive      = true;
                     es.enFormacion = false;
                     es.diveT       = 0;
-
                     es.diveDuracion = 2.2f - (nivel - 1) * 0.12f;
-
-                    if (es.diveDuracion < 1.0f)
-                        es.diveDuracion = 1.0f;
+                    if (es.diveDuracion < 1.0f) es.diveDuracion = 1.0f;
 
                     es.diveStartX = es.currentX;
                     es.diveStartY = es.currentY;
 
                     float midX = (es.currentX + player.player.x) / 2.0f;
                     float midY = (es.currentY + player.player.y) / 2.0f;
+                    float lado    = (GetRandomValue(0,1) == 0) ? 1.0f : -1.0f;
+                    float diveOff = screenWidth * 0.083f;
+                    es.diveCtrlX = midX + lado * diveOff;
+                    es.diveCtrlY = midY - screenHeight * 0.07f;
 
-                    float lado =
-                        (GetRandomValue(0,1) == 0) ? 1.0f : -1.0f;
-
-                    es.diveCtrlX = midX + lado * 160.0f;
-                    es.diveCtrlY = midY - 50.0f;
-
-                    es.diveEndX =
-                        player.player.x + player.player.width / 2;
-
-                    es.diveEndY =
-                        (float)screenHeight + 60.0f;
+                    es.diveEndX = player.player.x + player.player.width / 2;
+                    es.diveEndY = (float)screenHeight + 60.0f;
 
                     timerDive = 0;
                 }
             }
 
-            // Update enemigos
-            for (auto& es : enemigos)
-            {
+            for (auto& es : enemigos) {
                 if (!es.vivo) continue;
 
                 if (es.enEntrada)
@@ -482,8 +520,7 @@ void GameSpaceInvaders(int& tokens)
                     }
                     else
                     {
-                        float speed = 1.0f / es.entradaDuracion;
-
+                        float speed = slowMult / es.entradaDuracion;
                         es.entradaT += dt * speed;
 
                         if (es.entradaT >= 1.0f)
@@ -491,41 +528,32 @@ void GameSpaceInvaders(int& tokens)
                             es.entradaT    = 1.0f;
                             es.enEntrada   = false;
                             es.enFormacion = true;
-
-                            es.currentX = es.targetX + formOffsetX;
-                            es.currentY = es.targetY + formOffsetY;
+                            es.currentX    = es.targetX + formOffsetX;
+                            es.currentY    = es.targetY + formOffsetY;
                         }
                         else
                         {
-                            float ctrlY =
-                                (float)screenHeight * 0.18f;
-
-                            es.currentX =
-                                BezierX(es.entradaT,
-                                        es.entradaStartX,
-                                        es.entradaCtrlX,
-                                        es.targetX);
-
-                            es.currentY =
-                                BezierY(es.entradaT,
-                                        es.entradaStartY,
-                                        ctrlY,
-                                        es.targetY + formOffsetY);
+                            float ctrlY = (float)screenHeight * 0.18f;
+                            es.currentX = BezierX(es.entradaT,
+                                                  es.entradaStartX,
+                                                  es.entradaCtrlX,
+                                                  es.targetX);
+                            es.currentY = BezierY(es.entradaT,
+                                                  es.entradaStartY,
+                                                  ctrlY,
+                                                  es.targetY + formOffsetY);
                         }
                     }
                 }
                 else if (es.enFormacion)
                 {
-                    es.currentX = es.targetX + formOffsetX;
-                    es.currentY = es.targetY + formOffsetY;
-
-                    es.currentY +=
-                        sinf(time * 1.5f + es.gridCol * 0.4f) * 4.0f;
+                    es.currentX  = es.targetX + formOffsetX;
+                    es.currentY  = es.targetY + formOffsetY;
+                    es.currentY += sinf(time * 1.5f + es.gridCol * 0.4f) * 4.0f;
                 }
                 else if (es.enDive)
                 {
-                    float speed = 1.0f / es.diveDuracion;
-
+                    float speed = slowMult / es.diveDuracion;
                     es.diveT += dt * speed;
 
                     if (es.diveT >= 1.0f)
@@ -534,183 +562,246 @@ void GameSpaceInvaders(int& tokens)
                         es.enDive      = false;
                         es.enFormacion = false;
                         es.enEntrada   = true;
-
-                        es.entradaT = 0;
+                        es.entradaT    = 0;
                         es.entradaDuracion = 1.4f;
 
                         float limIzq2 = G_BORDE_IZQ;
-                        float limDer2 =
-                            (float)screenWidth - G_BORDE_DER_OFFSET;
-
-                        es.entradaStartX =
-                            (float)GetRandomValue((int)limIzq2,
-                                                  (int)limDer2);
-
+                        float limDer2 = (float)screenWidth - G_BORDE_DER_OFFSET;
+                        es.entradaStartX = (float)GetRandomValue((int)limIzq2, (int)limDer2);
                         es.entradaStartY = -60.0f;
-
-                        es.entradaCtrlX =
-                            fmaxf(limIzq2,
-                                  fminf(limDer2,
-                                        es.targetX + formOffsetX));
-
-                        es.entradaCtrlY = 0.0f;
+                        es.entradaCtrlX  = fmaxf(limIzq2, fminf(limDer2, es.targetX + formOffsetX));
+                        es.entradaCtrlY  = 0.0f;
                     }
                     else
                     {
-                        es.currentX =
-                            BezierX(es.diveT,
-                                    es.diveStartX,
-                                    es.diveCtrlX,
-                                    es.diveEndX);
-
-                        es.currentY =
-                            BezierY(es.diveT,
-                                    es.diveStartY,
-                                    es.diveCtrlY,
-                                    es.diveEndY);
+                        es.currentX = BezierX(es.diveT,
+                                              es.diveStartX,
+                                              es.diveCtrlX,
+                                              es.diveEndX);
+                        es.currentY = BezierY(es.diveT,
+                                              es.diveStartY,
+                                              es.diveCtrlY,
+                                              es.diveEndY);
                     }
                 }
 
-                es.obj.enemy.x =
-                    (int)es.currentX - (int)(G_ENEMY_W / 2);
+                es.obj.enemy.x = (int)es.currentX - (int)(G_ENEMY_W / 2);
+                es.obj.enemy.y = (int)es.currentY - (int)(G_ENEMY_H / 2);
 
-                es.obj.enemy.y =
-                    (int)es.currentY - (int)(G_ENEMY_H / 2);
-
-                // Colision directa enemigo vs jugador
-                if (CheckCollisionRecs(
-                        HitRect(es.obj.enemy),
-                        HitRect(player.player)))
+                if (CheckCollisionRecs(HitRect(es.obj.enemy, G_HIT_MARGEN),
+                    HitRect(player.player, G_HIT_MARGEN)))
                 {
-                    player.PerderVida();
+                    player.vidas--;
+                    PlaySound(sonidoGameOver);
 
-                    es.vivo = false;
-
-                    if (player.EstaMuerto())
+                    if (player.vidas <= 0)
                     {
                         PlaySound(sonidoGameOver);
                         mostrandoGameOver = true;
+                        finalizarPartidaActual("WIN");
                     }
+                    else
+                    {
+                        // Reposicionar jugador
+                        player.player.x = screenWidth / 2 - player.player.width / 2;
+                        player.player.y = screenHeight - 120;
+
+                        // Limpiar balas enemigas
+                        balasEnemigo.clear();
+                    }
+
+                    break;
                 }
             }
 
-            // Disparos enemigos
             for (auto& es : enemigos)
             {
                 if (!es.vivo) continue;
+                if (es.currentY < 0 || es.currentY > screenHeight) continue;
 
-                if (es.currentY < 0 ||
-                    es.currentY > screenHeight)
-                    continue;
-
-                if ((float)GetRandomValue(0, 10000) / 10000.0f
-                    < probDisparo)
+                if ((float)GetRandomValue(0, 10000) / 10000.0f < probDisparo)
                 {
+                    float balaW = screenWidth  * 0.003f;
+                    float balaH = screenHeight * 0.025f;
                     EnemyBullet eb;
-
-                    eb.rect = {
-                        es.currentX - 3,
-                        es.currentY + G_ENEMY_H / 2,
-                        6,
-                        18
-                    };
-
-                    eb.velY   = velBalaEnemiga;
+                    eb.rect   = { es.currentX - balaW / 2.0f,
+                                  es.currentY + G_ENEMY_H / 2,
+                                  balaW, balaH };
+                    eb.velY   = velBalaEnemiga * slowMult;
                     eb.activa = true;
-
                     balasEnemigo.push_back(eb);
                 }
             }
 
-            // Movimiento y colisiones balas enemigas
             for (int i = (int)balasEnemigo.size() - 1; i >= 0; i--)
             {
-                balasEnemigo[i].rect.y +=
-                    balasEnemigo[i].velY * dt;
-
+                balasEnemigo[i].rect.y += balasEnemigo[i].velY * dt;
                 if (balasEnemigo[i].rect.y > screenHeight + 20)
-                {
-                    balasEnemigo.erase(
-                        balasEnemigo.begin() + i
-                    );
-
-                    continue;
-                }
-
-                if (CheckCollisionRecs(
-                        balasEnemigo[i].rect,
-                        HitRect(player.player)))
-                {
-                    player.PerderVida();
-
-                    balasEnemigo.erase(
-                        balasEnemigo.begin() + i
-                    );
-
-                    if (player.EstaMuerto())
-                    {
-                        PlaySound(sonidoGameOver);
-                        mostrandoGameOver = true;
-                    }
-                }
+                    balasEnemigo.erase(balasEnemigo.begin() + i);
             }
 
-            // Colisiones balas jugador vs enemigos
             for (int b = (int)balasJugador.size() - 1; b >= 0; b--)
             {
                 for (auto& es : enemigos)
                 {
                     if (!es.vivo) continue;
-
-                    if (CheckCollisionRecs(
-                            balasJugador[b].bullet,
-                            HitRect(es.obj.enemy)))
+                    if (CheckCollisionRecs(balasJugador[b].bullet,
+                                          HitRect(es.obj.enemy, G_HIT_MARGEN)))
                     {
                         es.vivo = false;
-
-                        puntuacion +=
-                            (es.enDive) ? 160 : 100;
-
-                        balasJugador.erase(
-                            balasJugador.begin() + b
-                        );
-
+                        puntuacion += (es.enDive) ? 160 : 100;
+                        balasJugador.erase(balasJugador.begin() + b);
                         b--;
-
                         break;
                     }
                 }
             }
 
-            // Oleadas continuas
-            int vivosEnPantalla = 0;
-
-            for (auto& es : enemigos)
-                if (es.vivo)
-                    vivosEnPantalla++;
-
-            if (vivosEnPantalla <=
-                G_COLS_POR_FILA[G_FILAS - 1])
+            for (int i = (int)balasEnemigo.size() - 1; i >= 0; i--)
             {
+                if (CheckCollisionRecs(balasEnemigo[i].rect,
+                    HitRect(player.player, G_HIT_MARGEN)))
+                {
+                    // Evitar daño múltiple instantáneo
+                    if (!player.invencible)
+                    {
+                        player.vidas--;
+                        PlaySound(sonidoGameOver);
+
+                        player.invencible = true;
+                        player.tiempoInvencible = 1.5f;
+
+                        if (player.vidas <= 0)
+                        {
+                            PlaySound(sonidoGameOver);
+                            mostrandoGameOver = true;
+                            finalizarPartidaActual("WIN");
+                        }
+                        else
+                        {
+                            // Reposicionar jugador
+                            player.player.x = screenWidth / 2 - player.player.width / 2;
+                            player.player.y = screenHeight - 120;
+
+                            // Limpiar balas enemigas
+                            balasEnemigo.clear();
+                        }
+                    }
+
+                    break;
+                }
+            }
+
+            int vivosEnPantalla = 0;
+            for (auto& es : enemigos)
+                if (es.vivo) vivosEnPantalla++;
+
+            if (vivosEnPantalla <= G_COLS_POR_FILA[G_FILAS - 1])
                 lanzarOleada();
+        }
+
+        if (IsKeyPressed(KEY_G) || IsKeyPressed(KEY_ESCAPE))
+        {
+            PlaySound(sonidoGameOver);
+            mostrandoGameOver = true;
+            finalizarPartidaActual("WIN");
+        }
+
+        BeginDrawing();
+        ClearBackground(BLACK);
+
+        float inicioCentroX = G_BORDE_IZQ;
+        float anchoCentroJuego = (float)screenWidth - G_BORDE_IZQ - G_BORDE_DER_OFFSET;
+
+        bool fondoNuevoEsLvl = (nivel >=4  || usarFondoAlternativo);
+
+        // Detectar cambio de fondo → arrancar fade
+        if (fondoNuevoEsLvl != fondoAnteriorEsLvl)
+        {
+            fondoAnteriorEsLvl = fondoNuevoEsLvl;
+            fadeAlpha          = 0.0f;
+            enTransicion       = true;
+        }
+
+        // Avanzar el fade
+        if (enTransicion)
+        {
+            fadeAlpha += dt * (1.0f / 1.2f);   // 1.2 segundos de duración
+            if (fadeAlpha >= 1.0f)
+            {
+                fadeAlpha    = 1.0f;
+                enTransicion = false;
             }
         }
 
-        if (IsKeyPressed(KEY_G))
-            mostrandoGameOver = true;
+        Texture2D texturaActual;
 
-        BeginDrawing();
+        if (nivel >= 2)
+        {
+            texturaActual = texturaFondoLvl;
+        }
+        else
+        {
+            texturaActual = texturaFondoJuego;
+        }
 
-        ClearBackground(BLACK);
+        Texture2D texturaVieja = fondoNuevoEsLvl ? texturaFondoJuego : texturaFondoLvl;
+        Texture2D texturaNueva = fondoNuevoEsLvl ? texturaFondoLvl   : texturaFondoJuego;
+
+        Rectangle destRect = { inicioCentroX, 0.0f, anchoCentroJuego, (float)screenHeight };
+
+        // Fondo "de salida" — siempre opaco abajo
+        DrawTexturePro(
+            texturaVieja,
+            { 0.0f, 0.0f, (float)texturaVieja.width, (float)texturaVieja.height },
+            destRect,
+            { 0.0f, 0.0f }, 0.0f, WHITE
+        );
+
+        unsigned char alpha = (unsigned char)(fadeAlpha * 255.0f);
+        DrawTexturePro(
+            texturaNueva,
+            { 0.0f, 0.0f, (float)texturaNueva.width, (float)texturaNueva.height },
+            destRect,
+            { 0.0f, 0.0f }, 0.0f, { 255, 255, 255, alpha }
+        );
+
+        float grosorMuro = 8.0f;
+        Color magentaArcade = {255, 0, 180, 255};
+
+        DrawLineEx(
+            { G_BORDE_IZQ, 0.0f},
+            { G_BORDE_DER_OFFSET, (float)screenWidth},
+            grosorMuro,
+            magentaArcade
+            );
+        float limiteDerechoX = (float)screenWidth - G_BORDE_DER_OFFSET;
+        DrawLineEx(
+            { limiteDerechoX, 0.0f },
+            { limiteDerechoX, (float)screenHeight },
+            grosorMuro,
+            magentaArcade
+        );
+        DrawTexturePro(
+            texturaBordeDer,
+            { 0.0f, 0.0f, (float)texturaBordeDer.width, (float)texturaBordeDer.height }, // Imagen completa
+            { limiteDerechoX, 0.0f, G_BORDE_DER_OFFSET, (float)screenHeight },           // Destino en pantalla
+            { 0.0f, 0.0f },
+            0.0f,
+            WHITE
+        );
+
+        DrawTexturePro(
+            texturaBordeIz,
+            { 0.0f, 0.0f, (float)texturaBordeIz.width, (float)texturaBordeIz.height },
+            { 0.0f, 0.0f, G_BORDE_IZQ, (float)screenHeight },
+            { 0.0f, 0.0f },
+            0.0f,
+            WHITE
+        );
 
         for (int i = 0; i < 120; i++)
-        {
-            DrawPixel(
-                GetRandomValue(0, screenWidth),
-                GetRandomValue(0, screenHeight),
-                WHITE
-            );
-        }
+            DrawPixel(GetRandomValue(0, screenWidth), GetRandomValue(0, screenHeight), WHITE);
 
         if (!mostrandoGameOver)
         {
@@ -719,22 +810,19 @@ void GameSpaceInvaders(int& tokens)
             for (auto& es : enemigos)
             {
                 if (!es.vivo) continue;
-
-                es.obj.enemy.x =
-                    (int)es.currentX - (int)(G_ENEMY_W / 2);
-
-                es.obj.enemy.y =
-                    (int)es.currentY - (int)(G_ENEMY_H / 2);
-
+                es.obj.enemy.x = (int)es.currentX - (int)(G_ENEMY_W / 2);
+                es.obj.enemy.y = (int)es.currentY - (int)(G_ENEMY_H / 2);
                 es.obj.Draw();
             }
 
-            for (auto& b : balasJugador)
-                b.Draw();
-
+            for (auto& b  : balasJugador) b.Draw();
             for (auto& eb : balasEnemigo)
-                DrawRectangleRec(eb.rect, RED);
+            {
+                // Color cambia en nivel 4
+                Color colorBala  = (nivel >= 4) ? Color{ 50, 150, 255, 255 } : Color{ 220, 30, 30, 255 };
+                Color colorBrillo = (nivel >= 4) ? Color{ 180, 230, 255, 180 } : Color{ 255, 120, 120, 180 };
 
+<<<<<<< HEAD
             DrawText(
                 TextFormat("SCORE: %06d", puntuacion),
                 20, 10, 20, WHITE
@@ -762,67 +850,68 @@ void GameSpaceInvaders(int& tokens)
         RED
     );
 }
+=======
+                // Borde
+                DrawRectangle(
+                    eb.rect.x - 2, eb.rect.y - 2,
+                    eb.rect.width + 4, eb.rect.height + 4,
+                    { 0, 0, 0, 200 }
+                );
+                // Bala
+                DrawRectangle(
+                    eb.rect.x, eb.rect.y,
+                    eb.rect.width, eb.rect.height,
+                    colorBala
+                );
+                // Brillo
+                DrawRectangle(
+                    eb.rect.x + 1, eb.rect.y,
+                    eb.rect.width - 2, eb.rect.height / 3,
+                    colorBrillo
+                );
+            }
+>>>>>>> bbaabc5bd164039619f367d8c39428d5872ce675
 
+            DrawText(TextFormat("SCORE: %06d", puntuacion), 20, 10, 20, WHITE);
+            DrawText(TextFormat("LEVEL: %d",   nivel),      20, 75, 20, SKYBLUE);
+            DrawText(TextFormat("TOKENS: %d", tokens),
+                     screenWidth - 180, 10, 20, YELLOW);
+                     
+            if (player.slowMode)
+            {
+                int warnW = MeasureText("!! MODO LENTO - PELIGRO !!", 22);
+                DrawText("!! MODO LENTO - PELIGRO !!",
+                         screenWidth / 2 - warnW / 2,
+                         screenHeight - 40, 22, RED);
+            }
         }
         else
         {
-            const char* msg = "GAME OVER";
+            const char* msg   = "GAME OVER";
+            int         ancho = MeasureText(msg, 50);
+            DrawText(msg, screenWidth/2 - ancho/2, screenHeight/2 - 80, 50, RED);
 
-            int ancho =
-                MeasureText(msg, 50);
+            std::string scoreText = "PUNTUACION FINAL: " + std::to_string(puntuacion);
+            int anchoScore = MeasureText(scoreText.c_str(), 25);
+            DrawText(scoreText.c_str(),
+                     screenWidth/2 - anchoScore/2, screenHeight/2 - 20, 25, WHITE);
 
-            DrawText(
-                msg,
-                screenWidth/2 - ancho/2,
-                screenHeight/2 - 80,
-                50,
-                RED
-            );
+            std::string nivelText = "NIVEL ALCANZADO: " + std::to_string(nivel);
+            int anchoNivel = MeasureText(nivelText.c_str(), 20);
+            DrawText(nivelText.c_str(),
+                     screenWidth/2 - anchoNivel/2, screenHeight/2 + 20, 20, SKYBLUE);
 
-            std::string scoreText =
-                "PUNTUACION FINAL: " +
-                std::to_string(puntuacion);
+            DrawText("PRESIONA [ENTER] PARA VOLVER",
+                     screenWidth/2 - 250, screenHeight/2 + 60, 20, YELLOW);
 
-            int anchoScore =
-                MeasureText(scoreText.c_str(), 25);
-
-            DrawText(
-                scoreText.c_str(),
-                screenWidth/2 - anchoScore/2,
-                screenHeight/2 - 20,
-                25,
-                WHITE
-            );
-
-            std::string nivelText =
-                "NIVEL ALCANZADO: " +
-                std::to_string(nivel);
-
-            int anchoNivel =
-                MeasureText(nivelText.c_str(), 20);
-
-            DrawText(
-                nivelText.c_str(),
-                screenWidth/2 - anchoNivel/2,
-                screenHeight/2 + 20,
-                20,
-                SKYBLUE
-            );
-
-            DrawText(
-                "PRESIONA [ENTER] PARA VOLVER",
-                screenWidth/2 - 250,
-                screenHeight/2 + 60,
-                20,
-                YELLOW
-            );
-
-            if (IsKeyPressed(KEY_ENTER))
-                volverAlMenu = true;
+            if (IsKeyPressed(KEY_ENTER)) volverAlMenu = true;
         }
 
         EndDrawing();
+
     }
+    StopMusicStream(musicaFondo);
+    PlayMusicStream(musicaMenu);
 
     SetWindowTitle("SPACE INVADERS - MENU CLASSIC");
 }
