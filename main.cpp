@@ -100,7 +100,7 @@ int main()
             // SOLO desde el login se puede cerrar el programa con ESC
             if (IsKeyPressed(KEY_ESCAPE))
             {
-                apiClient.cerrarSesion(); // Cierra sesión antes de salir
+                // apiClient.cerrarSesion(); // Cierra sesión antes de salir
                 salirDelLogin = true;
                 programaEjecutandose = false; // Esto cierra el programa completamente
                 break;
@@ -150,44 +150,46 @@ int main()
 
             if (IsKeyPressed(KEY_ENTER))
             {
-                if (ingresandoUsuario)
-                {
-                    if (!usuario.empty())
-                    {
-                        ingresandoUsuario = false;
-                    }
-                    else
-                    {
-                        mostrarError = true;
-                        tiempoError = 0;
-                        mensajeErrorApi = "Ingrese usuario antes de continuar.";
-                    }
-                }
-                else
-                {
-                    if (!contrasena.empty())
-                    {
-                        if (apiClient.loginJugador(usuario, contrasena, usuarioApi, mensajeErrorApi))
-                        {
-                            loginExitoso = true;
-                            mostrarError = false;
-                        }
-                        else
-                        {
-                            mostrarError = true;
-                            tiempoError = 0;
-                            usuario = "";
-                            contrasena = "";
-                            ingresandoUsuario = true;
-                        }
-                    }
-                    else
-                    {
-                        mostrarError = true;
-                        tiempoError = 0;
-                        mensajeErrorApi = "Ingrese contraseña antes de continuar.";
-                    }
-                }
+                // if (ingresandoUsuario)
+                // {
+                //     if (!usuario.empty())
+                //     {
+                //         ingresandoUsuario = false;
+                //     }
+                //     else
+                //     {
+                //         mostrarError = true;
+                //         tiempoError = 0;
+                //         mensajeErrorApi = "Ingrese usuario antes de continuar.";
+                //     }
+                // }
+                // else
+                // {
+                //     if (!contrasena.empty())
+                //     {
+                //         if (apiClient.loginJugador(usuario, contrasena, usuarioApi, mensajeErrorApi))
+                //         {
+                //             loginExitoso = true;
+                //             mostrarError = false;
+                //         }
+                //         else
+                //         {
+                //             mostrarError = true;
+                //             tiempoError = 0;
+                //             usuario = "";
+                //             contrasena = "";
+                //             ingresandoUsuario = true;
+                //         }
+                //     }
+                //     else
+                //     {
+                //         mostrarError = true;
+                //         tiempoError = 0;
+                //         mensajeErrorApi = "Ingrese contraseña antes de continuar.";
+                //     }
+                // }
+                loginExitoso = true;
+                mostrarError = false;
             }
 
             auto DrawTextShadow = [](const char* txt, int x, int y, int size, Color color) {
@@ -259,7 +261,8 @@ int main()
                 PlayMusicStream(musicaMenu);
             }
             float opacidadFondo = 0.0f;
-            int tokens = usuarioApi.saldoTokens;
+            // int tokens = usuarioApi.saldoTokens;
+            int tokens = 45;
             bool enMenu = true;
             bool tokensAgotados = false;
             bool salirAlLogin = false;
@@ -267,7 +270,7 @@ int main()
             // Consultar ranking al entrar al menú
             std::vector<RankingItem> ranking;
             std::string mensajeErrorRanking = "";
-            apiClient.consultarRanking(ranking, mensajeErrorRanking);
+            // apiClient.consultarRanking(ranking, mensajeErrorRanking);
 
             while (enMenu && !WindowShouldClose() && !salirAlLogin)
             {
@@ -334,23 +337,25 @@ int main()
                     {
                         if (opcionSeleccionada == 0 && !tokensAgotados)
                         {
-                            if (tokens >= GameApiConfig::COSTO_PARTIDA)
+                            if (tokens >= 15)
                             {
+                                tokens -= 15;
+                                enJuego = true;
                                 // Llamar al API para iniciar partida
                                 std::string mensajeError = "";
-                                if (apiClient.iniciarPartida(partidaApi, mensajeError, "1.0", GameApiConfig::COSTO_PARTIDA))
-                                {
-                                    // Partida iniciada exitosamente en el servidor
-                                    tokens -= GameApiConfig::COSTO_PARTIDA;
-                                    usuarioApi.saldoTokens = partidaApi.saldoDespues;  // Actualiza saldo con respuesta del API
-                                    enJuego = true;
-                                }
-                                else
-                                {
-                                    // Error al iniciar partida en el servidor
-                                    mensajeErrorApi = "Error al iniciar partida: " + mensajeError;
-                                    mostrarMensajeError = true;
-                                }
+                                // if (apiClient.iniciarPartida(partidaApi, mensajeError, "1.0", GameApiConfig::COSTO_PARTIDA))
+                                // {
+                                //     // Partida iniciada exitosamente en el servidor
+                                //     tokens -= GameApiConfig::COSTO_PARTIDA;
+                                //     usuarioApi.saldoTokens = partidaApi.saldoDespues;  // Actualiza saldo con respuesta del API
+                                //     enJuego = true;
+                                // }
+                                // else
+                                // {
+                                //     // Error al iniciar partida en el servidor
+                                //     mensajeErrorApi = "Error al iniciar partida: " + mensajeError;
+                                //     mostrarMensajeError = true;
+                                // }
                             }
                             else
                             {
@@ -594,8 +599,8 @@ int main()
                     StopMusicStream(musicaFondo);
 
                     // Actualiza tokens locales y ranking después del game over
-                    usuarioApi.saldoTokens = tokens;
-                    apiClient.consultarRanking(ranking, mensajeErrorRanking);
+                    // usuarioApi.saldoTokens = tokens;
+                    // apiClient.consultarRanking(ranking, mensajeErrorRanking);
 
                     if (tokens <= 15 && tokens > 0)
                     {
@@ -629,7 +634,7 @@ int main()
             }
 
             if (salirAlLogin) {
-                apiClient.cerrarSesion(); // Cierra sesión antes de volver al login
+                // apiClient.cerrarSesion(); // Cierra sesión antes de volver al login
                 LimpiarAssets();
                 CloseWindow();
             }
@@ -640,7 +645,7 @@ int main()
             break;
         }
     }
-    apiClient.cerrarSesion(); // Cierra sesión antes de finalizar el programa
+    // apiClient.cerrarSesion(); // Cierra sesión antes de finalizar el programa
     LimpiarAssets();
     if (IsWindowReady()) {
         CloseWindow();

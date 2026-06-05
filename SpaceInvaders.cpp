@@ -251,36 +251,36 @@ void GameSpaceInvaders(int& tokens, ApiClient& apiClient, long long idPartida)
         }
     };
 
-    auto reportarScoreActual = [&](int score, int nivel)
-    {
-        if (idPartida > 0)
-        {
-            long long partidaIdLocal = idPartida;
-            ApiClient* apiPtr = &apiClient;
-            std::thread([partidaIdLocal, score, nivel, apiPtr]() {
-                std::string mensajeError;
-                apiPtr->reportarScore(partidaIdLocal, score, nivel, mensajeError);
-            }).detach();
-        }
-    };
+    // auto reportarScoreActual = [&](int score, int nivel)
+    // {
+    //     if (idPartida > 0)
+    //     {
+    //         long long partidaIdLocal = idPartida;
+    //         ApiClient* apiPtr = &apiClient;
+    //         std::thread([partidaIdLocal, score, nivel, apiPtr]() {
+    //             std::string mensajeError;
+    //             apiPtr->reportarScore(partidaIdLocal, score, nivel, mensajeError);
+    //         }).detach();
+    //     }
+    // };
 
-    auto finalizarPartidaActual = [&](const std::string& resultado)
-    {
-        if (idPartida > 0 && !partidaFinalizada)
-        {
-            // Marcar como finalizada inmediatamente para evitar llamadas duplicadas
-            partidaFinalizada = true;
-            long long partidaIdLocal = idPartida;
-            int puntuacionLocal = puntuacion;
-            int nivelLocal = nivel;
-            int duracionSeg = (int)tiempoJuego;
-            int tokensGanados = nivel > 1 ? (nivel - 1) * 10 :  0; // 10 tokens por nivel alcanzado
-            std::thread([partidaIdLocal, puntuacionLocal, nivelLocal, duracionSeg, resultado, tokensGanados, &apiClient]() {
-                std::string mensajeError;
-                apiClient.finalizarPartida(partidaIdLocal, puntuacionLocal, nivelLocal, resultado, duracionSeg, tokensGanados, mensajeError);
-            }).detach();
-        }
-    };
+    // auto finalizarPartidaActual = [&](const std::string& resultado)
+    // {
+    //     if (idPartida > 0 && !partidaFinalizada)
+    //     {
+    //         // Marcar como finalizada inmediatamente para evitar llamadas duplicadas
+    //         partidaFinalizada = true;
+    //         long long partidaIdLocal = idPartida;
+    //         int puntuacionLocal = puntuacion;
+    //         int nivelLocal = nivel;
+    //         int duracionSeg = (int)tiempoJuego;
+    //         int tokensGanados = nivel > 1 ? (nivel - 1) * 10 :  0; // 10 tokens por nivel alcanzado
+    //         std::thread([partidaIdLocal, puntuacionLocal, nivelLocal, duracionSeg, resultado, tokensGanados, &apiClient]() {
+    //             std::string mensajeError;
+    //             apiClient.finalizarPartida(partidaIdLocal, puntuacionLocal, nivelLocal, resultado, duracionSeg, tokensGanados, mensajeError);
+    //         }).detach();
+    //     }
+    // };
 
     auto lanzarOleada = [&]()
     {
@@ -355,7 +355,7 @@ void GameSpaceInvaders(int& tokens, ApiClient& apiClient, long long idPartida)
         if ((filaActual / G_FILAS) % 2 == 0)
         {
             nivel++;
-            reportarScoreActual(puntuacion, nivel);
+            // reportarScoreActual(puntuacion, nivel);
             calcDificultad(nivel, velFormacion, probDisparo,
                            velBalaEnemiga, frecDive, maxDivesSimultaneos, bajadaPorRebote);
         }
@@ -594,7 +594,7 @@ void GameSpaceInvaders(int& tokens, ApiClient& apiClient, long long idPartida)
                     {
                         PlaySound(sonidoGameOver);
                         mostrandoGameOver = true;
-                        finalizarPartidaActual("WIN");
+                        // finalizarPartidaActual("WIN");
                     }
                     else
                     {
@@ -671,7 +671,7 @@ void GameSpaceInvaders(int& tokens, ApiClient& apiClient, long long idPartida)
                         {
                             PlaySound(sonidoGameOver);
                             mostrandoGameOver = true;
-                            finalizarPartidaActual("WIN");
+                            // finalizarPartidaActual("WIN");
                         }
                         else
                         {
@@ -700,7 +700,7 @@ void GameSpaceInvaders(int& tokens, ApiClient& apiClient, long long idPartida)
         {
             PlaySound(sonidoGameOver);
             mostrandoGameOver = true;
-            finalizarPartidaActual("WIN");
+            // finalizarPartidaActual("WIN");
         }
 
         BeginDrawing();
